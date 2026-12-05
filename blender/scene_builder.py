@@ -114,6 +114,11 @@ def _setup_world_and_lights(preset: str, accent_rgba: tuple[float, float, float,
             world.color = (0.01, 0.015, 0.03)
             bg.inputs["Color"].default_value = (0.01, 0.015, 0.03, 1.0)
             bg.inputs["Strength"].default_value = 0.8
+        elif preset == "timing_gate":
+            # Linear RGB for the bright cyan commercial studio of the timing-attack short
+            world.color = (0.010, 0.45, 0.73)
+            bg.inputs["Color"].default_value = (0.010, 0.45, 0.73, 1.0)
+            bg.inputs["Strength"].default_value = 1.0
         else:
             # Linear RGB equivalent of #4EA6BC so Workbench WORLD background renders bright teal
             world.color = (0.078, 0.38, 0.50)
@@ -148,6 +153,20 @@ def _setup_world_and_lights(preset: str, accent_rgba: tuple[float, float, float,
 
 def _add_studio_stage(preset: str) -> None:
     if preset == "planetary_cosmos":
+        return
+    if preset == "timing_gate":
+        # Glossy black conveyor running away from camera, with blue side rails.
+        belt_mat = _make_material("ConveyorBelt", (0.035, 0.045, 0.065, 1.0), metallic=0.35, roughness=0.18)
+        rail_mat = _make_material("ConveyorRail", (0.055, 0.19, 0.72, 1.0), metallic=0.35, roughness=0.3)
+        _add_smooth_part(bpy.ops.mesh.primitive_cube_add, "ConveyorBelt", (0.0, 0.0, 0.02), (1.45, 9.0, 0.09), belt_mat)
+        for side in (-1, 1):
+            _add_smooth_part(
+                bpy.ops.mesh.primitive_cube_add,
+                "ConveyorRail",
+                (side * 1.5, 0.0, -0.16),
+                (0.16, 9.0, 0.26),
+                rail_mat,
+            )
         return
     # Soft matte studio floor matching the teal brand studio (#4EA6BC)
     bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=10.0, depth=0.06, location=(0.0, 0.0, -0.03))
@@ -429,6 +448,59 @@ def _build_energy_core_overlay(accent_rgba: tuple[float, float, float, float], l
     return root
 
 
+def _build_timing_gate_overlay(accent_rgba: tuple[float, float, float, float], location: tuple[float, float, float], letter: str = "A", timer: str = "2 ms", status: str = "pass") -> bpy.types.Object:
+    """Grey letter-scanner gate on the conveyor, blue 3D letter and red stopwatch text."""
+    root = bpy.data.objects.new("SubjectRoot", None)
+    bpy.context.collection.objects.link(root)
+    root.location = location
+
+    metal = _make_material("ScannerMetal", (0.36, 0.40, 0.46, 1.0), metallic=0.8, roughness=0.28)
+    screen_mat = _make_material("ScannerScreen", (0.01, 0.02, 0.04, 1.0), metallic=0.1, roughness=0.4)
+    blue_mat = _make_material("BlueLetter", (0.045, 0.16, 0.88, 1.0), metallic=0.35, roughness=0.2)
+    ok_mat = _make_material(
+        "StatusLight",
+        (0.1, 0.9, 0.35, 1.0) if status != "fail" else (1.0, 0.12, 0.18, 1.0),
+        emission_color=(0.1, 0.9, 0.35, 1.0) if status != "fail" else (1.0, 0.12, 0.18, 1.0),
+        emission_strength=3.0,
+    )
+    timer_mat = _make_material("TimerRed", (1.0, 0.09, 0.14, 1.0), emission_color=(1.0, 0.09, 0.14, 1.0), emission_strength=2.0)
+
+    # gate frame
+    for side in (-1, 1):
+        _add_smooth_part(bpy.ops.mesh.primitive_cube_add, "GatePost", (side * 1.05, 0.0, 1.15), (0.10, 0.14, 1.1), metal, root)
+    _add_smooth_part(bpy.ops.mesh.primitive_cube_add, "GateTop", (0.0, 0.0, 2.22), (1.18, 0.14, 0.10), metal, root)
+    _add_smooth_part(bpy.ops.mesh.primitive_cube_add, "GateScreen", (0.0, -0.16, 1.48), (0.52, 0.05, 0.28), screen_mat, root)
+    _add_smooth_part(bpy.ops.mesh.primitive_ico_sphere_add, "GateStatus", (0.0, -0.23, 1.48), (0.13, 0.13, 0.13), ok_mat, root, subdivisions=2)
+    for side in (-1, 1):
+        _add_smooth_part(bpy.ops.mesh.primitive_cube_add, "GateLightStrip", (side * 0.82, -0.1, 1.1), (0.025, 0.03, 0.8), ok_mat, root)
+
+    # extruded blue 3D letter on the belt
+    bpy.ops.object.text_add(location=(0.0, -0.45, 0.85), rotation=(math.radians(90), 0.0, 0.0))
+    glyph = bpy.context.active_object
+    glyph.name = "BlueLetter"
+    glyph.data.body = (letter or "A")[:1]
+    glyph.data.size = 0.92
+    glyph.data.extrude = 0.06
+    glyph.data.bevel_depth = 0.012
+    glyph.data.align_x = "CENTER"
+    glyph.data.align_y = "CENTER"
+    glyph.data.materials.append(blue_mat)
+    glyph.parent = root
+
+    # red stopwatch-style timer above the gate
+    bpy.ops.object.text_add(location=(0.0, -0.25, 2.65), rotation=(math.radians(90), 0.0, 0.0))
+    stopwatch = bpy.context.active_object
+    stopwatch.name = "TimerText"
+    stopwatch.data.body = timer
+    stopwatch.data.size = 0.38
+    stopwatch.data.extrude = 0.01
+    stopwatch.data.align_x = "CENTER"
+    stopwatch.data.align_y = "CENTER"
+    stopwatch.data.materials.append(timer_mat)
+    stopwatch.parent = root
+    return root
+
+
 def _setup_camera_rig(preset: str) -> bpy.types.Object:
     target_loc = (0.0, 0.0, 1.15) if preset != "planetary_cosmos" else (0.0, 0.0, 1.25)
     bpy.ops.object.empty_add(type="PLAIN_AXES", location=target_loc)
@@ -462,6 +534,14 @@ def build_scene(spec: dict[str, Any], out_blend: Path) -> None:
     if preset == "planetary_cosmos":
         _build_planetary_cosmos(accent_rgba)
         _add_prop_card(prop_tex, (0.0, -0.2, 2.15))
+    elif preset == "timing_gate":
+        # One hero gate per scene; the script sets the beat through scene_number.
+        idx = int(spec.get("scene_number", 1))
+        letter = {1: "P", 2: "A", 3: "O"}.get(idx, "A")
+        timer = {1: "2 ms", 2: "6 ms", 3: "18 ms"}.get(idx, "12 ms")
+        status = "fail" if idx == 1 else "pass"
+        _build_timing_gate_overlay(accent_rgba, (0.0, -0.35, 0.0), letter, timer, status)
+        _add_prop_card(prop_tex, (0.55, -0.5, 2.15))
     elif preset == "stylized_human":
         # Hero lead character centered on bright teal studio backdrop
         _import_human_glb(human_glb, location_x=-0.22, yaw_deg=14.0)

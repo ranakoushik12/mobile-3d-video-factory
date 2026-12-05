@@ -404,6 +404,7 @@ def sync_script_data_from_markdown(script_md_path: Path = OUTPUT_SCRIPT_MD) -> d
         char_m = re.search(r'-\s+\*\*Character / Subject Description:\*\*\s+(.+)$', body, flags=re.M)
         anim_m = re.search(r'-\s+\*\*Animation Instructions:\*\*\s+(.+)$', body, flags=re.M)
         sfx_m = re.search(r'-\s+\*\*Sound Effect Instructions:\*\*\s+(.+)$', body, flags=re.M)
+        prop_m = re.search(r'-\s+\*\*Prop Label:\*\*\s+(.+)$', body, flags=re.M)
 
         if not narr_m:
             continue
@@ -419,6 +420,7 @@ def sync_script_data_from_markdown(script_md_path: Path = OUTPUT_SCRIPT_MD) -> d
                 "character_description": char_m.group(1).strip() if char_m else "",
                 "animation_instructions": anim_m.group(1).strip() if anim_m else "",
                 "sound_effect": sfx_m.group(1).strip() if sfx_m else "",
+                "prop_label": prop_m.group(1).strip() if prop_m else f"STEP {num}",
                 "label_3d": f"0{num}",
             }
         )
