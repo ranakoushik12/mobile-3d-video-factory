@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Blender backups & temp
+*.blend1
+*.blend2
+blender_temp/
+
+# Large generated media & cached models (artifacts handle distribution)
+assets/voices/*.onnx
+assets/voices/*.onnx.json
+assets/voices/MODEL_CARD
+output/scenes/
+output/frames/
+output/clips/
+output/*.wav
+output/*.mp4
+output/*.srt
+output/*.ass
+output/research.json
+output/script_data.json
+output/narration_metadata.json
+output/scene_timings.json
+output/quality_report.json
+
+# Keep folder placeholders
+!assets/.gitkeep
+!assets/voices/.gitkeep
+!output/.gitkeep
+!blender/.gitkeep
+
+# OS / Editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,29 @@
+{
+  "video_topic": "Why You Can't Tickle Yourself",
+  "video_duration_sec": 12,
+  "target_audience": "Curious general audience and short-form science viewers",
+  "aspect_ratio": "9:16",
+  "resolution": {
+    "width": 720,
+    "height": 1280
+  },
+  "fps": 24,
+  "tts_engine": "piper",
+  "tts_voice": "en_US-joe-medium",
+  "speech_speed": 1.05,
+  "pause_between_sentences_ms": 180,
+  "subtitles": {
+    "enabled": true,
+    "burn_in": true,
+    "export_srt": true,
+    "font_size": 42,
+    "primary_color": "#FFFFFF",
+    "highlight_color": "#FFD400",
+    "outline_width": 3,
+    "margin_bottom": 220
+  },
+  "rendering_quality": "fast",
+  "blender_engine": "CYCLES",
+  "number_of_scenes": "auto",
+  "output_format": "mp4"
+}

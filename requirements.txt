@@ -1,0 +1,7 @@
+# Core free & open-source TTS engine (GPL-3.0-or-later, CPU offline via ONNX Runtime)
+piper-tts>=1.8.0,<2.0.0
+pathvalidate>=3.0.0,<4.0.0
+
+# Audio & numerical helpers
+numpy>=1.26.0
+requests>=2.31.0

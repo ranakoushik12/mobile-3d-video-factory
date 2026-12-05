@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>3D Video Factory — Mobile Studio</title>
+  <style>
+    :root {
+      --bg: #0b0f1a;
+      --card: #141b2d;
+      --border: #25314d;
+      --accent: #00d4ff;
+      --accent-2: #7c3aed;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    header { margin-bottom: 16px; }
+    h1 { font-size: 1.35rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: 0; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    h2 { font-size: 1rem; margin: 0 0 10px; color: var(--accent); }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 8px 0 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1322;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button {
+      width: 100%;
+      padding: 13px;
+      border: 0;
+      border-radius: 10px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .status-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0d1322;
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #1e293b;
+    }
+    .pill.ok { background: rgba(34,197,94,0.2); color: var(--ok); }
+    .pill.warn { background: rgba(245,158,11,0.2); color: var(--warn); }
+    .pill.err { background: rgba(239,68,68,0.2); color: var(--err); }
+    a { color: var(--accent); }
+    pre {
+      background: #0d1322;
+      padding: 10px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>3D Video Factory</h1>
+      <p class="sub">Mobile-first controller for Piper TTS + Blender 3D + GitHub Actions</p>
+    </header>
+
+    <div class="card">
+      <h2>1. GitHub Connection (Free)</h2>
+      <div class="row">
+        <div>
+          <label for="owner">GitHub Username</label>
+          <input id="owner" placeholder="ranakoushik12" />
+        </div>
+        <div>
+          <label for="repo">Repository Name</label>
+          <input id="repo" placeholder="zack-d-films-copy" />
+        </div>
+      </div>
+      <label for="token">GitHub Fine-Grained Token (optional, stored only on this phone)</label>
+      <input id="token" type="password" placeholder="ghp_... (Actions: Read & Write)" />
+      <button class="btn-secondary" onclick="saveRepoSettings()">Save Connection on Phone</button>
+    </div>
+
+    <div class="card">
+      <h2>2. New Video Topic & Settings</h2>
+      <label for="topic">Video Topic</label>
+      <input id="topic" value="Why You Can't Tickle Yourself" />
+
+      <div class="row">
+        <div>
+          <label for="duration">Duration (seconds)</label>
+          <input id="duration" type="number" min="5" max="120" value="12" />
+        </div>
+        <div>
+          <label for="quality">Render Quality</label>
+          <select id="quality">
+            <option value="fast" selected>fast (CPU friendly)</option>
+            <option value="medium">medium</option>
+            <option value="high">high</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="voice">Free Piper TTS Voice</label>
+      <select id="voice">
+        <option value="en_US-joe-medium" selected>en_US-joe-medium (US Male, CC0)</option>
+        <option value="en_US-lessac-medium">en_US-lessac-medium (US Clear)</option>
+        <option value="en_US-amy-medium">en_US-amy-medium (US Female)</option>
+        <option value="en_US-ryan-medium">en_US-ryan-medium (US Deep Male)</option>
+        <option value="en_US-libritts_r-medium">en_US-libritts_r-medium (CC BY 4.0)</option>
+      </select>
+
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="triggerWorkflow('script_and_voice_only')">Script &amp; Voice Only</button>
+        <button class="btn-primary" onclick="triggerWorkflow('full_pipeline')">Start Full 3D Render</button>
+      </div>
+      <button class="btn-secondary" onclick="copyConfigJson()">Copy config/video_settings.json</button>
+      <div id="actionMsg" class="status-box" style="margin-top:10px;">Ready. Enter a topic and tap Start Full 3D Render.</div>
+    </div>
+
+    <div class="card">
+      <h2>3. Production Status &amp; Download</h2>
+      <button class="btn-secondary" onclick="refreshRuns()">Refresh Latest Status</button>
+      <div id="runsBox" class="status-box" style="margin-top:10px;">Tap Refresh Latest Status to check GitHub Actions runs.</div>
+      <p class="sub" style="margin-top:10px;">
+        Direct Actions page: <a id="actionsLink" href="https://github.com" target="_blank" rel="noreferrer">Open GitHub Actions</a>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const FIELDS = ["owner", "repo", "token"];
+    window.addEventListener("DOMContentLoaded", () => {
+      FIELDS.forEach(id => {
+        const v = localStorage.getItem("vfactory_" + id);
+        if (v) document.getElementById(id).value = v;
+      });
+      updateActionsLink();
+    });
+
+    function saveRepoSettings() {
+      FIELDS.forEach(id => localStorage.setItem("vfactory_" + id, document.getElementById(id).value.trim()));
+      updateActionsLink();
+      setMsg("Saved GitHub repo settings locally in your browser.");
+    }
+
+    function getRepo() {
+      return {
+        owner: document.getElementById("owner").value.trim(),
+        repo: document.getElementById("repo").value.trim(),
+        token: document.getElementById("token").value.trim()
+      };
+    }
+
+    function updateActionsLink() {
+      const { owner, repo } = getRepo();
+      const link = document.getElementById("actionsLink");
+      if (owner && repo) {
+        link.href = `https://github.com/${owner}/${repo}/actions`;
+        link.textContent = `github.com/${owner}/${repo}/actions`;
+      }
+    }
+
+    function setMsg(text) {
+      document.getElementById("actionMsg").textContent = text;
+    }
+
+    async function triggerWorkflow(mode) {
+      saveRepoSettings();
+      const { owner, repo, token } = getRepo();
+      if (!owner || !repo) {
+        setMsg("Enter your GitHub username and repository name first.");
+        return;
+      }
+      if (!token) {
+        window.open(`https://github.com/${owner}/${repo}/actions/workflows/render.yml`, "_blank");
+        setMsg("No token set — opened GitHub Actions in Chrome so you can tap 'Run workflow' directly.");
+        return;
+      }
+      setMsg(`Starting ${mode}...`);
+      const url = `https://api.github.com/repos/${owner}/${repo}/actions/workflows/render.yml/dispatches`;
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            ref: "main",
+            inputs: {
+              video_topic: document.getElementById("topic").value.trim(),
+              video_duration_sec: document.getElementById("duration").value.trim(),
+              rendering_quality: document.getElementById("quality").value,
+              tts_voice: document.getElementById("voice").value,
+              mode
+            }
+          })
+        });
+        if (res.status === 204) {
+          setMsg(`Started ${mode}! Wait ~15 seconds and tap Refresh Latest Status.`);
+        } else {
+          const err = await res.text();
+          setMsg(`GitHub API returned ${res.status}: ${err}`);
+        }
+      } catch (e) {
+        setMsg(`Network error: ${e.message}`);
+      }
+    }
+
+    async function refreshRuns() {
+      const { owner, repo, token } = getRepo();
+      if (!owner || !repo) {
+        document.getElementById("runsBox").textContent = "Enter GitHub Username and Repo Name first.";
+        return;
+      }
+      const headers = { "Accept": "application/vnd.github+json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      try {
+        const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/actions/runs?per_page=3`, { headers });
+        const data = await res.json();
+        const runs = data.workflow_runs || [];
+        if (!runs.length) {
+          document.getElementById("runsBox").textContent = "No workflow runs found yet.";
+          return;
+        }
+        document.getElementById("runsBox").innerHTML = runs.map(r => {
+          const st = r.conclusion || r.status;
+          const cls = st === "success" ? "ok" : (st === "failure" ? "err" : "warn");
+          return `<div style="margin-bottom:8px;">
+            <span class="pill ${cls}">${st}</span>
+            <strong>Run #${r.run_number}</strong> — ${r.name}<br/>
+            <a href="${r.html_url}" target="_blank" rel="noreferrer">Open Run &amp; Download MP4 Artifact</a>
+          </div>`;
+        }).join("");
+      } catch (e) {
+        document.getElementById("runsBox").textContent = `Could not fetch runs: ${e.message}`;
+      }
+    }
+
+    function copyConfigJson() {
+      const cfg = {
+        video_topic: document.getElementById("topic").value.trim(),
+        video_duration_sec: Number(document.getElementById("duration").value || 12),
+        target_audience: "Curious general audience and short-form science viewers",
+        aspect_ratio: "9:16",
+        resolution: { width: 720, height: 1280 },
+        fps: 24,
+        tts_engine: "piper",
+        tts_voice: document.getElementById("voice").value,
+        speech_speed: 1.05,
+        pause_between_sentences_ms: 180,
+        subtitles: {
+          enabled: true, burn_in: true, export_srt: true,
+          font_size: 42, primary_color: "#FFFFFF", highlight_color: "#FFD400",
+          outline_width: 3, margin_bottom: 220
+        },
+        rendering_quality: document.getElementById("quality").value,
+        blender_engine: "CYCLES",
+        number_of_scenes: "auto",
+        output_format: "mp4"
+      };
+      const text = JSON.stringify(cfg, null, 2);
+      navigator.clipboard?.writeText(text);
+      setMsg("Copied config/video_settings.json to clipboard!");
+    }
+  </script>
+</body>
+</html>
