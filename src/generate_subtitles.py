@@ -40,7 +40,7 @@ def _hex_to_ass_bgr(hex_color: str) -> str:
     return f"&H00{b.upper()}{g.upper()}{r.upper()}"
 
 
-def _chunk_words(text: str, max_words: int = 4) -> list[str]:
+def _chunk_words(text: str, max_words: int = 3) -> list[str]:
     words = re.findall(r"\S+", text.strip())
     if not words:
         return []
@@ -65,7 +65,7 @@ def generate_subtitles(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     for scene in timings["scenes"]:
         start = float(scene["start_sec"])
         end = float(scene.get("speech_end_sec") or scene["end_sec"])
-        chunks = _chunk_words(scene["narration"], max_words=4)
+        chunks = _chunk_words(scene["narration"], max_words=3)
         if not chunks:
             continue
         total_chars = sum(len(c) for c in chunks) or 1

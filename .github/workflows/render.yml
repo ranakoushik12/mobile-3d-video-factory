@@ -114,6 +114,12 @@ jobs:
           path: assets/voices
           key: piper-voices-${{ inputs.tts_voice || 'default' }}-v1
 
+      - name: Cache 3D character GLB models
+        uses: actions/cache@v4
+        with:
+          path: assets/models
+          key: glb-human-models-v1
+
       - name: Run 3D Video Factory Pipeline
         env:
           PYTHONPATH: "."

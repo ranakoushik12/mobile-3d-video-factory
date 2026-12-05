@@ -14,6 +14,8 @@ blender_temp/
 assets/voices/*.onnx
 assets/voices/*.onnx.json
 assets/voices/MODEL_CARD
+assets/models/*.glb
+assets/models/*.gltf
 output/scenes/
 output/frames/
 output/clips/

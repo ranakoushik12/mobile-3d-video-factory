@@ -1,9 +1,11 @@
 """Headless Blender Python (bpy) 3D scene builder, animator, and CPU renderer.
 
-Usage inside Blender:
-  blender -b --factory-startup -P blender/scene_builder.py -- build --spec scene.json --out scene.blend
-  blender -b scene.blend -P blender/scene_builder.py -- animate --spec scene_timed.json --out scene_anim.blend
-  blender -b scene_anim.blend -P blender/scene_builder.py -- render --frames-dir frames/ --quality fast --engine CYCLES --width 720 --height 1280 --fps 24
+Aligned with commercial 3D explainer shorts aesthetics:
+- Bright teal (#4EA6BC) studio backdrop (or deep space for cosmos scenes)
+- Real textured rigged human .glb import grounded at z=0
+- Side-by-side X-ray / anatomy / physics 3D models + glossy 3D arrows
+- Crisp Pillow-textured 3D prop callout cards
+- Continuous camera motion with whip-pan transition accents
 """
 
 from __future__ import annotations
@@ -18,6 +20,8 @@ from typing import Any
 import bpy
 import bmesh
 from mathutils import Vector
+
+TEAL_STUDIO_RGB = (0.306, 0.651, 0.737)  # #4EA6BC
 
 
 def _parse_args() -> argparse.Namespace:
@@ -41,7 +45,7 @@ def _parse_args() -> argparse.Namespace:
     p_ren = sub.add_parser("render")
     p_ren.add_argument("--frames-dir", required=True)
     p_ren.add_argument("--quality", default="fast")
-    p_ren.add_argument("--engine", default="CYCLES")
+    p_ren.add_argument("--engine", default="BLENDER_WORKBENCH")
     p_ren.add_argument("--width", type=int, default=720)
     p_ren.add_argument("--height", type=int, default=1280)
     p_ren.add_argument("--fps", type=int, default=24)
@@ -52,7 +56,7 @@ def _parse_args() -> argparse.Namespace:
 def _hex_to_rgba(hex_color: str, alpha: float = 1.0) -> tuple[float, float, float, float]:
     c = hex_color.lstrip("#")
     if len(c) != 6:
-        return (0.0, 0.83, 1.0, alpha)
+        return (0.0, 0.85, 1.0, alpha)
     r = int(c[0:2], 16) / 255.0
     g = int(c[2:4], 16) / 255.0
     b = int(c[4:6], 16) / 255.0
@@ -67,6 +71,7 @@ def _make_material(
     emission_color: tuple[float, float, float, float] | None = None,
     emission_strength: float = 0.0,
     alpha: float = 1.0,
+    image_path: str | None = None,
 ) -> bpy.types.Material:
     mat = bpy.data.materials.new(name=name)
     col = emission_color if emission_color else base_color
@@ -74,7 +79,9 @@ def _make_material(
     mat.metallic = metallic
     mat.roughness = roughness
     mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
     if bsdf:
         bsdf.inputs["Base Color"].default_value = base_color
         bsdf.inputs["Metallic"].default_value = metallic
@@ -84,8 +91,11 @@ def _make_material(
         if emission_color and "Emission Color" in bsdf.inputs:
             bsdf.inputs["Emission Color"].default_value = emission_color
             bsdf.inputs["Emission Strength"].default_value = emission_strength
-    if alpha < 1.0:
-        mat.blend_method = "BLEND" if hasattr(mat, "blend_method") else "OPAQUE"
+        if image_path and Path(image_path).exists():
+            tex_node = nt.nodes.new("ShaderNodeTexImage")
+            tex_node.image = bpy.data.images.load(str(image_path))
+            nt.links.new(tex_node.outputs["Color"], bsdf.inputs["Base Color"])
+            nt.nodes.active = tex_node
     return mat
 
 
@@ -93,71 +103,55 @@ def _clear_scene() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def _setup_world_and_lights(accent_rgba: tuple[float, float, float, float]) -> None:
+def _setup_world_and_lights(preset: str, accent_rgba: tuple[float, float, float, float]) -> None:
     scene = bpy.context.scene
     world = bpy.data.worlds.new("StudioWorld")
     scene.world = world
     world.use_nodes = True
     bg = world.node_tree.nodes.get("Background")
     if bg:
-        bg.inputs["Color"].default_value = (0.015, 0.02, 0.035, 1.0)
-        bg.inputs["Strength"].default_value = 0.7
+        if preset == "planetary_cosmos":
+            bg.inputs["Color"].default_value = (0.01, 0.015, 0.03, 1.0)
+            bg.inputs["Strength"].default_value = 0.8
+        else:
+            bg.inputs["Color"].default_value = (*TEAL_STUDIO_RGB, 1.0)
+            bg.inputs["Strength"].default_value = 1.0
 
-    # Key light
-    bpy.ops.object.light_add(type="AREA", location=(4.0, -4.5, 5.5))
+    # Bright commercial 3-point studio lights
+    bpy.ops.object.light_add(type="AREA", location=(3.5, -4.0, 4.8))
     key = bpy.context.active_object
     key.name = "KeyLight"
-    key.data.energy = 420.0
-    key.data.size = 3.0
-    key.data.color = (1.0, 0.97, 0.94)
+    key.data.energy = 520.0
+    key.data.size = 3.5
+    key.data.color = (1.0, 0.98, 0.95)
     key.rotation_euler = (math.radians(52), 0.0, math.radians(38))
 
-    # Cool fill light
-    bpy.ops.object.light_add(type="AREA", location=(-4.5, -3.0, 3.0))
+    bpy.ops.object.light_add(type="AREA", location=(-4.0, -3.5, 3.2))
     fill = bpy.context.active_object
     fill.name = "FillLight"
-    fill.data.energy = 160.0
-    fill.data.size = 4.0
-    fill.data.color = (0.55, 0.75, 1.0)
-    fill.rotation_euler = (math.radians(65), 0.0, math.radians(-50))
+    fill.data.energy = 260.0
+    fill.data.size = 4.5
+    fill.data.color = (0.75, 0.90, 1.0)
+    fill.rotation_euler = (math.radians(65), 0.0, math.radians(-45))
 
-    # Colored Rim Light
-    bpy.ops.object.light_add(type="AREA", location=(0.0, 4.0, 3.8))
+    bpy.ops.object.light_add(type="AREA", location=(0.0, 3.8, 3.5))
     rim = bpy.context.active_object
-    rim.name = "AccentRimLight"
-    rim.data.energy = 520.0
-    rim.data.size = 2.5
+    rim.name = "RimLight"
+    rim.data.energy = 380.0
+    rim.data.size = 3.0
     rim.data.color = accent_rgba[:3]
-    rim.rotation_euler = (math.radians(-58), 0.0, 0.0)
+    rim.rotation_euler = (math.radians(-55), 0.0, 0.0)
 
 
-def _add_studio_stage(accent_rgba: tuple[float, float, float, float]) -> None:
-    # Dark reflective floor
-    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=8.0, depth=0.1, location=(0.0, 0.0, -0.05))
+def _add_studio_stage(preset: str) -> None:
+    if preset == "planetary_cosmos":
+        return
+    # Soft matte studio floor matching the teal brand studio (#4EA6BC)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=10.0, depth=0.06, location=(0.0, 0.0, -0.03))
     floor = bpy.context.active_object
     floor.name = "StudioFloor"
     floor.data.materials.append(
-        _make_material("FloorMat", (0.03, 0.035, 0.05, 1.0), metallic=0.35, roughness=0.25)
-    )
-
-    # Raised center plinth
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=1.55, depth=0.18, location=(0.0, 0.0, 0.09))
-    plinth = bpy.context.active_object
-    plinth.name = "CenterPlinth"
-    bpy.ops.object.shade_smooth()
-    plinth.data.materials.append(
-        _make_material("PlinthMat", (0.07, 0.08, 0.11, 1.0), metallic=0.5, roughness=0.22)
-    )
-
-    # Glowing base halo ring
-    bpy.ops.mesh.primitive_torus_add(
-        major_radius=1.58, minor_radius=0.035, major_segments=64, minor_segments=16, location=(0.0, 0.0, 0.18)
-    )
-    ring = bpy.context.active_object
-    ring.name = "BaseHaloRing"
-    bpy.ops.object.shade_smooth()
-    ring.data.materials.append(
-        _make_material("HaloMat", accent_rgba, emission_color=accent_rgba, emission_strength=4.5)
+        _make_material("StudioFloorMat", (0.24, 0.56, 0.65, 1.0), metallic=0.02, roughness=0.75)
     )
 
 
@@ -183,150 +177,196 @@ def _add_smooth_part(
     return obj
 
 
-def _build_stylized_human(accent_rgba: tuple[float, float, float, float]) -> None:
-    root = bpy.data.objects.new("SubjectRoot", None)
+def _import_human_glb(glb_path: str | None, location_x: float = 0.0, yaw_deg: float = 0.0) -> bpy.types.Object | None:
+    """Import a real textured rigged human .glb, normalize height to 1.72m, and ground feet at z=0."""
+    if not glb_path or not Path(glb_path).exists():
+        return None
+
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.ops.import_scene.gltf(filepath=str(glb_path))
+    imported = list(bpy.context.selected_objects)
+    if not imported:
+        return None
+
+    root = bpy.data.objects.new("HumanCharacterRoot", None)
     bpy.context.collection.objects.link(root)
-    root.location = (0.0, 0.0, 0.18)
 
-    body_mat = _make_material("MannequinBody", (0.78, 0.82, 0.88, 1.0), metallic=0.15, roughness=0.32)
-    joint_mat = _make_material("MannequinJoint", (0.16, 0.18, 0.24, 1.0), metallic=0.75, roughness=0.28)
-    glow_mat = _make_material("MannequinGlow", accent_rgba, emission_color=accent_rgba, emission_strength=4.0)
+    for obj in imported:
+        if obj.parent is None:
+            obj.parent = root
 
-    # Legs
-    for side, sx in [("L", -0.22), ("R", 0.22)]:
-        _add_smooth_part(bpy.ops.mesh.primitive_cylinder_add, f"Leg_{side}", (sx, 0.0, 0.55), (0.11, 0.11, 0.45), body_mat, root)
-        _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, f"Foot_{side}", (sx, -0.06, 0.08), (0.12, 0.19, 0.08), joint_mat, root)
+    bpy.context.view_layer.update()
 
-    # Pelvis & Torso
-    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "Pelvis", (0.0, 0.0, 1.02), (0.30, 0.20, 0.16), joint_mat, root)
-    torso = _add_smooth_part(bpy.ops.mesh.primitive_cylinder_add, "Torso", (0.0, 0.0, 1.48), (0.34, 0.22, 0.38), body_mat, root)
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ChestCoreRing", (0.0, -0.20, 1.56), (0.12, 0.12, 0.12), glow_mat, root, (math.radians(90), 0.0, 0.0))
+    # Compute world-space mesh bounds
+    min_z = float("inf")
+    max_z = float("-inf")
+    for obj in imported:
+        if obj.type == "MESH":
+            for corner in obj.bound_box:
+                wc = obj.matrix_world @ Vector(corner)
+                min_z = min(min_z, wc.z)
+                max_z = max(max_z, wc.z)
 
-    # Head & Visor
-    head_pivot = bpy.data.objects.new("HeadPivot", None)
-    bpy.context.collection.objects.link(head_pivot)
-    head_pivot.parent = root
-    head_pivot.location = (0.0, 0.0, 1.98)
+    if math.isfinite(min_z) and math.isfinite(max_z) and (max_z - min_z) > 0.01:
+        height = max_z - min_z
+        scale_factor = 1.72 / height
+        root.scale = (scale_factor, scale_factor, scale_factor)
+        bpy.context.view_layer.update()
 
-    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "Head", (0.0, 0.0, 0.22), (0.24, 0.26, 0.28), body_mat, head_pivot)
-    _add_smooth_part(bpy.ops.mesh.primitive_cube_add, "Visor", (0.0, -0.21, 0.24), (0.17, 0.05, 0.055), glow_mat, head_pivot)
+        # Recompute min_z after scaling so feet touch z=0 cleanly
+        min_z2 = float("inf")
+        for obj in imported:
+            if obj.type == "MESH":
+                for corner in obj.bound_box:
+                    wc = obj.matrix_world @ Vector(corner)
+                    min_z2 = min(min_z2, wc.z)
+        root.location = (location_x, 0.0, -min_z2)
+    else:
+        root.location = (location_x, 0.0, 0.0)
 
-    # Arms (pivoted at shoulders for gesture animation)
-    for side, sx, sign in [("L", -0.44, -1.0), ("R", 0.44, 1.0)]:
-        arm_pivot = bpy.data.objects.new(f"ArmPivot_{side}", None)
-        bpy.context.collection.objects.link(arm_pivot)
-        arm_pivot.parent = root
-        arm_pivot.location = (sx, 0.0, 1.76)
-        _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, f"Shoulder_{side}", (0.0, 0.0, 0.0), (0.11, 0.11, 0.11), joint_mat, arm_pivot)
-        _add_smooth_part(bpy.ops.mesh.primitive_cylinder_add, f"Arm_{side}", (sign * 0.06, 0.0, -0.32), (0.085, 0.085, 0.30), body_mat, arm_pivot, (0.0, sign * 0.14, 0.0))
+    root.rotation_euler = (0.0, 0.0, math.radians(yaw_deg))
+    return root
 
-    # Signal pulse halo around head
-    _add_smooth_part(
-        bpy.ops.mesh.primitive_torus_add,
-        "ShockwaveRing",
-        (0.0, 0.0, 2.55),
-        (0.45, 0.45, 0.45),
-        glow_mat,
-        root,
-        (math.radians(15), 0.0, 0.0),
-        major_radius=1.0,
-        minor_radius=0.05,
-        major_segments=48,
-        minor_segments=16,
+
+def _add_prop_card(image_path: str | None, location: tuple[float, float, float]) -> bpy.types.Object | None:
+    """Add a clean textured 3D callout prop card (facing -Y camera) with readable text."""
+    if not image_path or not Path(image_path).exists():
+        return None
+
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=location, rotation=(math.radians(90), 0.0, 0.0))
+    card = bpy.context.active_object
+    card.name = "PropCalloutCard"
+    card.scale = (0.95, 0.475, 1.0)
+    mat = _make_material("PropCardMat", (1.0, 1.0, 1.0, 1.0), metallic=0.0, roughness=0.4, image_path=image_path)
+    card.data.materials.append(mat)
+    return card
+
+
+def _add_3d_arrow(location: tuple[float, float, float], accent_rgba: tuple[float, float, float, float], point_right: bool = True) -> bpy.types.Object:
+    """Create a glossy extruded 3D directional arrow matching reference arrow callouts."""
+    mesh = bpy.data.meshes.new("ArrowMesh")
+    bm = bmesh.new()
+    pts = [
+        (-0.22, -0.05),
+        (0.06, -0.05),
+        (0.06, -0.12),
+        (0.24, 0.0),
+        (0.06, 0.12),
+        (0.06, 0.05),
+        (-0.22, 0.05),
+    ]
+    if not point_right:
+        pts = [(-x, y) for x, y in reversed(pts)]
+    front = [bm.verts.new((x, -0.03, y)) for x, y in pts]
+    back = [bm.verts.new((x, 0.03, y)) for x, y in pts]
+    bm.faces.new(front)
+    bm.faces.new(list(reversed(back)))
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new([back[i], back[j], front[j], front[i]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+
+    obj = bpy.data.objects.new("Arrow3D", mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.location = location
+    obj.data.materials.append(
+        _make_material("ArrowMat", accent_rgba, metallic=0.2, roughness=0.25, emission_color=accent_rgba, emission_strength=1.5)
     )
+    return obj
 
 
-def _build_anatomy_brain(accent_rgba: tuple[float, float, float, float]) -> None:
+def _build_anatomy_brain_overlay(accent_rgba: tuple[float, float, float, float], location: tuple[float, float, float]) -> bpy.types.Object:
     root = bpy.data.objects.new("SubjectRoot", None)
     bpy.context.collection.objects.link(root)
-    root.location = (0.0, 0.0, 1.35)
+    root.location = location
 
-    glass_mat = _make_material("CraniumGlass", (0.70, 0.88, 1.0, 1.0), metallic=0.1, roughness=0.15, alpha=0.28)
-    brain_mat = _make_material("BrainTissue", (0.92, 0.48, 0.56, 1.0), metallic=0.05, roughness=0.45)
-    core_mat = _make_material("NeuralCore", accent_rgba, emission_color=accent_rgba, emission_strength=5.5)
+    glass_mat = _make_material("CraniumGlass", (0.75, 0.92, 1.0, 1.0), metallic=0.1, roughness=0.15, alpha=0.26)
+    brain_mat = _make_material("BrainTissue", (0.94, 0.50, 0.58, 1.0), metallic=0.05, roughness=0.4)
+    core_mat = _make_material("NeuralCore", accent_rgba, emission_color=accent_rgba, emission_strength=4.5)
 
-    # Translucent cranium shell
-    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "CraniumShell", (0.0, 0.0, 0.0), (0.95, 1.12, 1.05), glass_mat, root)
-    # Left & right brain hemispheres
-    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "Hemisphere_L", (-0.28, 0.0, 0.06), (0.38, 0.68, 0.52), brain_mat, root)
-    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "Hemisphere_R", (0.28, 0.0, 0.06), (0.38, 0.68, 0.52), brain_mat, root)
-    # Glowing cerebellum & synaptic nodes
-    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "CerebellumCore", (0.0, 0.32, -0.35), (0.32, 0.28, 0.25), core_mat, root)
+    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "CraniumShell", (0.0, 0.0, 0.0), (0.44, 0.50, 0.48), glass_mat, root)
+    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "Hemisphere_L", (-0.13, 0.0, 0.04), (0.18, 0.30, 0.24), brain_mat, root)
+    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "Hemisphere_R", (0.13, 0.0, 0.04), (0.18, 0.30, 0.24), brain_mat, root)
+    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "CerebellumCore", (0.0, 0.14, -0.16), (0.16, 0.14, 0.12), core_mat, root)
 
-    for i in range(8):
-        angle = (i / 8.0) * math.tau
-        loc = (math.cos(angle) * 0.52, math.sin(angle) * 0.52, 0.15 + 0.22 * math.sin(i * 1.7))
-        _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, f"Synapse_{i}", loc, (0.075, 0.075, 0.075), core_mat, root)
+    for i in range(6):
+        ang = (i / 6.0) * math.tau
+        loc = (math.cos(ang) * 0.25, math.sin(ang) * 0.25, 0.08 + 0.1 * math.sin(i * 1.5))
+        _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, f"Synapse_{i}", loc, (0.045, 0.045, 0.045), core_mat, root)
 
     _add_smooth_part(
         bpy.ops.mesh.primitive_torus_add,
         "ShockwaveRing",
         (0.0, 0.0, 0.0),
-        (1.18, 1.18, 1.18),
+        (0.56, 0.56, 0.56),
         core_mat,
         root,
         (math.radians(22), math.radians(-12), 0.0),
         major_radius=1.0,
         minor_radius=0.03,
-        major_segments=64,
-        minor_segments=16,
+        major_segments=48,
+        minor_segments=14,
     )
+    return root
 
 
-def _build_anatomy_heart(accent_rgba: tuple[float, float, float, float]) -> None:
+def _build_anatomy_heart_overlay(accent_rgba: tuple[float, float, float, float], location: tuple[float, float, float]) -> bpy.types.Object:
     root = bpy.data.objects.new("SubjectRoot", None)
     bpy.context.collection.objects.link(root)
-    root.location = (0.0, 0.0, 1.35)
+    root.location = location
 
-    organ_mat = _make_material("HeartMuscle", (0.76, 0.12, 0.18, 1.0), metallic=0.05, roughness=0.35)
-    vessel_mat = _make_material("VesselBlue", (0.18, 0.42, 0.85, 1.0), metallic=0.1, roughness=0.3)
-    glow_mat = _make_material("PulseGlow", accent_rgba, emission_color=accent_rgba, emission_strength=4.5)
+    organ_mat = _make_material("HeartMuscle", (0.82, 0.14, 0.20, 1.0), metallic=0.05, roughness=0.35)
+    vessel_mat = _make_material("VesselBlue", (0.18, 0.42, 0.88, 1.0), metallic=0.1, roughness=0.3)
+    glow_mat = _make_material("PulseGlow", accent_rgba, emission_color=accent_rgba, emission_strength=3.5)
 
     pulse_group = bpy.data.objects.new("PulseGroup", None)
     bpy.context.collection.objects.link(pulse_group)
     pulse_group.parent = root
 
-    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "ChamberMain", (0.0, 0.0, 0.0), (0.62, 0.52, 0.78), organ_mat, pulse_group, (0.15, -0.2, 0.0))
-    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "ChamberUpper", (-0.28, -0.05, 0.42), (0.35, 0.32, 0.36), organ_mat, pulse_group)
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "AortaArch", (0.05, 0.0, 0.65), (0.35, 0.35, 0.35), organ_mat, pulse_group, (math.radians(90), 0.0, 0.2))
-    _add_smooth_part(bpy.ops.mesh.primitive_cylinder_add, "VenaCava", (0.34, 0.05, 0.52), (0.13, 0.13, 0.45), vessel_mat, pulse_group)
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (0.98, 0.98, 0.98), glow_mat, root, (math.radians(20), 0.0, 0.0), major_radius=1.0, minor_radius=0.03, major_segments=64, minor_segments=16)
+    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "ChamberMain", (0.0, 0.0, 0.0), (0.32, 0.28, 0.40), organ_mat, pulse_group, (0.15, -0.2, 0.0))
+    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "ChamberUpper", (-0.15, -0.02, 0.22), (0.18, 0.16, 0.19), organ_mat, pulse_group)
+    _add_smooth_part(bpy.ops.mesh.primitive_cylinder_add, "VenaCava", (0.18, 0.02, 0.26), (0.07, 0.07, 0.24), vessel_mat, pulse_group)
+    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (0.50, 0.50, 0.50), glow_mat, root, (math.radians(20), 0.0, 0.0), major_radius=1.0, minor_radius=0.03)
+    return root
 
 
-def _build_planetary_cosmos(accent_rgba: tuple[float, float, float, float]) -> None:
+def _build_planetary_cosmos(accent_rgba: tuple[float, float, float, float]) -> bpy.types.Object:
     root = bpy.data.objects.new("SubjectRoot", None)
     bpy.context.collection.objects.link(root)
-    root.location = (0.0, 0.0, 1.38)
+    root.location = (0.0, 0.0, 1.25)
 
-    planet_mat = _make_material("PlanetBody", (0.16, 0.42, 0.78, 1.0), metallic=0.15, roughness=0.4)
-    ring_mat = _make_material("PlanetRing", accent_rgba, emission_color=accent_rgba, emission_strength=2.5)
-    moon_mat = _make_material("MoonBody", (0.78, 0.80, 0.84, 1.0), metallic=0.05, roughness=0.6)
-    star_mat = _make_material("StarGlow", (1.0, 0.96, 0.88, 1.0), emission_color=(1.0, 0.96, 0.88, 1.0), emission_strength=6.0)
+    planet_mat = _make_material("PlanetBody", (0.14, 0.46, 0.86, 1.0), metallic=0.1, roughness=0.45)
+    ring_mat = _make_material("PlanetRing", accent_rgba, emission_color=accent_rgba, emission_strength=2.2)
+    moon_mat = _make_material("MoonBody", (0.82, 0.84, 0.88, 1.0), metallic=0.05, roughness=0.6)
+    star_mat = _make_material("StarGlow", (1.0, 0.96, 0.88, 1.0), emission_color=(1.0, 0.96, 0.88, 1.0), emission_strength=5.0)
 
-    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "Planet", (0.0, 0.0, 0.0), (0.72, 0.72, 0.72), planet_mat, root)
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (1.18, 1.18, 0.22), ring_mat, root, (math.radians(22), math.radians(-12), 0.0), major_radius=1.0, minor_radius=0.04, major_segments=64, minor_segments=16)
+    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "Planet", (0.0, 0.0, 0.0), (0.62, 0.62, 0.62), planet_mat, root)
+    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (1.05, 1.05, 0.22), ring_mat, root, (math.radians(22), math.radians(-12), 0.0), major_radius=1.0, minor_radius=0.035)
 
     orbit_pivot = bpy.data.objects.new("OrbitPivot", None)
     bpy.context.collection.objects.link(orbit_pivot)
     orbit_pivot.parent = root
-    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "Moon", (1.42, 0.0, 0.18), (0.18, 0.18, 0.18), moon_mat, orbit_pivot)
+    _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "Moon", (1.15, 0.0, 0.14), (0.15, 0.15, 0.15), moon_mat, orbit_pivot)
 
-    for i in range(18):
+    for i in range(20):
         ang = i * 0.85
-        r = 2.6 + (i % 4) * 0.55
-        loc = (math.cos(ang) * r, 1.8 + (i % 3) * 0.8, 0.8 + math.sin(ang * 1.3) * 1.4)
-        _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, f"Star_{i}", loc, (0.035, 0.035, 0.035), star_mat)
+        r = 2.4 + (i % 4) * 0.55
+        loc = (math.cos(ang) * r, 1.8 + (i % 3) * 0.8, 0.6 + math.sin(ang * 1.3) * 1.4)
+        _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, f"Star_{i}", loc, (0.03, 0.03, 0.03), star_mat)
+    return root
 
 
 def _create_gear_mesh(name: str, teeth: int, radius: float, depth: float) -> bpy.types.Mesh:
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
     steps = teeth * 4
-    verts_top = []
-    verts_bot = []
+    verts_top, verts_bot = [], []
     for i in range(steps):
         ang = (i / steps) * math.tau
-        r = radius + (0.11 if (i % 4) in (1, 2) else 0.0)
+        r = radius + (0.08 if (i % 4) in (1, 2) else 0.0)
         x, y = math.cos(ang) * r, math.sin(ang) * r
         verts_top.append(bm.verts.new((x, y, depth / 2.0)))
         verts_bot.append(bm.verts.new((x, y, -depth / 2.0)))
@@ -341,22 +381,20 @@ def _create_gear_mesh(name: str, teeth: int, radius: float, depth: float) -> bpy
     return mesh
 
 
-def _build_mechanical_physics(accent_rgba: tuple[float, float, float, float]) -> None:
+def _build_mechanical_physics_overlay(accent_rgba: tuple[float, float, float, float], location: tuple[float, float, float]) -> bpy.types.Object:
     root = bpy.data.objects.new("SubjectRoot", None)
     bpy.context.collection.objects.link(root)
-    root.location = (0.0, 0.0, 1.35)
+    root.location = location
 
-    brass_mat = _make_material("GearMetal", (0.85, 0.66, 0.25, 1.0), metallic=0.88, roughness=0.22)
-    steel_mat = _make_material("SteelMetal", (0.68, 0.74, 0.82, 1.0), metallic=0.92, roughness=0.2)
-    glow_mat = _make_material("VectorGlow", accent_rgba, emission_color=accent_rgba, emission_strength=4.5)
+    brass_mat = _make_material("GearMetal", (0.90, 0.70, 0.25, 1.0), metallic=0.88, roughness=0.22)
+    steel_mat = _make_material("SteelMetal", (0.76, 0.80, 0.86, 1.0), metallic=0.92, roughness=0.2)
 
     p1 = bpy.data.objects.new("GearPivot_A", None)
     bpy.context.collection.objects.link(p1)
     p1.parent = root
-    p1.location = (-0.42, 0.0, 0.18)
+    p1.location = (-0.18, 0.0, 0.12)
     p1.rotation_euler = (math.radians(90), 0.0, 0.0)
-
-    g1 = bpy.data.objects.new("Gear_A", _create_gear_mesh("GearMeshA", 12, 0.62, 0.16))
+    g1 = bpy.data.objects.new("Gear_A", _create_gear_mesh("GearMeshA", 12, 0.30, 0.10))
     bpy.context.collection.objects.link(g1)
     g1.parent = p1
     g1.data.materials.append(brass_mat)
@@ -364,50 +402,40 @@ def _build_mechanical_physics(accent_rgba: tuple[float, float, float, float]) ->
     p2 = bpy.data.objects.new("GearPivot_B", None)
     bpy.context.collection.objects.link(p2)
     p2.parent = root
-    p2.location = (0.58, 0.0, -0.22)
+    p2.location = (0.28, 0.0, -0.10)
     p2.rotation_euler = (math.radians(90), 0.0, 0.0)
-
-    g2 = bpy.data.objects.new("Gear_B", _create_gear_mesh("GearMeshB", 9, 0.45, 0.16))
+    g2 = bpy.data.objects.new("Gear_B", _create_gear_mesh("GearMeshB", 9, 0.22, 0.10))
     bpy.context.collection.objects.link(g2)
     g2.parent = p2
     g2.data.materials.append(steel_mat)
+    return root
 
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (1.12, 1.12, 1.12), glow_mat, root, (math.radians(20), 0.0, 0.0), major_radius=1.0, minor_radius=0.03, major_segments=64, minor_segments=16)
 
-
-def _build_energy_core(accent_rgba: tuple[float, float, float, float]) -> None:
+def _build_energy_core_overlay(accent_rgba: tuple[float, float, float, float], location: tuple[float, float, float]) -> bpy.types.Object:
     root = bpy.data.objects.new("SubjectRoot", None)
     bpy.context.collection.objects.link(root)
-    root.location = (0.0, 0.0, 1.35)
+    root.location = location
 
-    metal_mat = _make_material("GyroMetal", (0.25, 0.28, 0.34, 1.0), metallic=0.88, roughness=0.22)
-    core_mat = _make_material("PlasmaCore", accent_rgba, emission_color=accent_rgba, emission_strength=6.5)
+    metal_mat = _make_material("GyroMetal", (0.22, 0.26, 0.34, 1.0), metallic=0.88, roughness=0.22)
+    core_mat = _make_material("PlasmaCore", accent_rgba, emission_color=accent_rgba, emission_strength=4.5)
 
-    _add_smooth_part(bpy.ops.mesh.primitive_ico_sphere_add, "PlasmaCore", (0.0, 0.0, 0.0), (0.42, 0.42, 0.42), core_mat, root, subdivisions=3)
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "GyroRing_1", (0.0, 0.0, 0.0), (0.72, 0.72, 0.72), metal_mat, root, (0.45, 0.25, 0.0), major_radius=1.0, minor_radius=0.06, major_segments=64, minor_segments=16)
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "GyroRing_2", (0.0, 0.0, 0.0), (0.94, 0.94, 0.94), metal_mat, root, (-0.55, 0.72, 0.2), major_radius=1.0, minor_radius=0.05, major_segments=64, minor_segments=16)
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (1.18, 1.18, 1.18), core_mat, root, (math.radians(18), 0.0, 0.0), major_radius=1.0, minor_radius=0.03, major_segments=64, minor_segments=16)
-
-
-PRESET_BUILDERS = {
-    "stylized_human": _build_stylized_human,
-    "anatomy_brain": _build_anatomy_brain,
-    "anatomy_heart": _build_anatomy_heart,
-    "planetary_cosmos": _build_planetary_cosmos,
-    "mechanical_physics": _build_mechanical_physics,
-    "energy_core": _build_energy_core,
-}
+    _add_smooth_part(bpy.ops.mesh.primitive_ico_sphere_add, "PlasmaCore", (0.0, 0.0, 0.0), (0.22, 0.22, 0.22), core_mat, root, subdivisions=3)
+    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "GyroRing_1", (0.0, 0.0, 0.0), (0.38, 0.38, 0.38), metal_mat, root, (0.45, 0.25, 0.0), major_radius=1.0, minor_radius=0.06)
+    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "GyroRing_2", (0.0, 0.0, 0.0), (0.50, 0.50, 0.50), metal_mat, root, (-0.55, 0.72, 0.2), major_radius=1.0, minor_radius=0.05)
+    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (0.62, 0.62, 0.62), core_mat, root, (math.radians(18), 0.0, 0.0), major_radius=1.0, minor_radius=0.03)
+    return root
 
 
-def _setup_camera_rig() -> bpy.types.Object:
-    bpy.ops.object.empty_add(type="PLAIN_AXES", location=(0.0, 0.0, 1.3))
+def _setup_camera_rig(preset: str) -> bpy.types.Object:
+    target_loc = (0.0, 0.0, 1.15) if preset != "planetary_cosmos" else (0.0, 0.0, 1.25)
+    bpy.ops.object.empty_add(type="PLAIN_AXES", location=target_loc)
     target = bpy.context.active_object
     target.name = "CameraTarget"
 
-    bpy.ops.object.camera_add(location=(0.0, -4.6, 1.65))
+    bpy.ops.object.camera_add(location=(0.0, -3.55, 1.22))
     cam = bpy.context.active_object
     cam.name = "MainCamera"
-    cam.data.lens = 38.0
+    cam.data.lens = 40.0
 
     track = cam.constraints.new(type="TRACK_TO")
     track.target = target
@@ -418,31 +446,41 @@ def _setup_camera_rig() -> bpy.types.Object:
     return cam
 
 
-def _add_scene_badge(label_text: str, accent_rgba: tuple[float, float, float, float]) -> None:
-    bpy.ops.object.text_add(location=(-1.05, 0.6, 2.75), rotation=(math.radians(90), 0.0, 0.0))
-    txt = bpy.context.active_object
-    txt.name = "SceneBadge"
-    txt.data.body = label_text
-    txt.data.extrude = 0.03
-    txt.data.size = 0.34
-    txt.data.materials.append(
-        _make_material("BadgeGlow", accent_rgba, emission_color=accent_rgba, emission_strength=3.5)
-    )
-
-
 def build_scene(spec: dict[str, Any], out_blend: Path) -> None:
     _clear_scene()
-    accent_rgba = _hex_to_rgba(spec.get("accent_color", "#00D4FF"))
-    _setup_world_and_lights(accent_rgba)
-    _add_studio_stage(accent_rgba)
-
     preset = spec.get("visual_preset", "stylized_human")
-    builder = PRESET_BUILDERS.get(preset, _build_stylized_human)
-    builder(accent_rgba)
+    accent_rgba = _hex_to_rgba(spec.get("accent_color", "#00E5FF"))
+    _setup_world_and_lights(preset, accent_rgba)
+    _add_studio_stage(preset)
 
-    _add_scene_badge(spec.get("label_3d", "01"), accent_rgba)
-    _setup_camera_rig()
+    human_glb = spec.get("human_glb_path")
+    prop_tex = spec.get("prop_texture_path")
 
+    if preset == "planetary_cosmos":
+        _build_planetary_cosmos(accent_rgba)
+        _add_prop_card(prop_tex, (0.0, -0.2, 2.15))
+    elif preset == "stylized_human":
+        # Hero lead character centered on bright teal studio backdrop
+        _import_human_glb(human_glb, location_x=-0.12, yaw_deg=12.0)
+        _add_prop_card(prop_tex, (0.48, -0.1, 1.72))
+        _add_3d_arrow((0.26, -0.1, 1.48), accent_rgba, point_right=True)
+    else:
+        # Side-by-side human + X-ray/mechanism cutaway + prop card (ref 35 composition)
+        _import_human_glb(human_glb, location_x=-0.42, yaw_deg=22.0)
+        overlay_loc = (0.46, 0.0, 1.22)
+        if preset == "anatomy_brain":
+            _build_anatomy_brain_overlay(accent_rgba, overlay_loc)
+        elif preset == "anatomy_heart":
+            _build_anatomy_heart_overlay(accent_rgba, overlay_loc)
+        elif preset == "mechanical_physics":
+            _build_mechanical_physics_overlay(accent_rgba, overlay_loc)
+        else:
+            _build_energy_core_overlay(accent_rgba, overlay_loc)
+
+        _add_3d_arrow((0.02, -0.1, 1.42), accent_rgba, point_right=True)
+        _add_prop_card(prop_tex, (0.46, -0.1, 1.92))
+
+    _setup_camera_rig(preset)
     out_blend.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))
 
@@ -454,24 +492,27 @@ def animate_scene(spec: dict[str, Any], out_blend: Path) -> None:
     scene.frame_start = frame_start
     scene.frame_end = frame_end
     mid_frame = max(2, frame_end // 2)
+    whip_start = max(frame_start + 4, frame_end - 4)
 
     cam = bpy.data.objects.get("MainCamera")
-    move = spec.get("camera_movement", "dolly_in")
+    move = spec.get("camera_movement", "hook_push_arc")
 
     if cam:
-        if move == "dolly_in":
-            start_loc, end_loc = (0.0, -4.9, 1.65), (0.0, -3.65, 1.45)
-        elif move == "orbit_right":
-            start_loc, end_loc = (-1.4, -4.5, 1.75), (1.3, -4.4, 1.55)
-        elif move == "orbit_left":
-            start_loc, end_loc = (1.4, -4.5, 1.75), (-1.3, -4.4, 1.55)
-        elif move == "pan_up":
-            start_loc, end_loc = (0.0, -4.5, 0.95), (0.0, -4.2, 2.05)
+        if move == "hook_push_arc":
+            start_loc, mid_loc, end_loc = (-0.35, -3.75, 1.32), (0.05, -3.35, 1.25), (1.35, -3.15, 1.22)
+        elif move == "studio_orbit_right":
+            start_loc, mid_loc, end_loc = (-0.65, -3.65, 1.28), (0.25, -3.45, 1.24), (1.20, -3.20, 1.22)
+        elif move == "studio_orbit_left":
+            start_loc, mid_loc, end_loc = (0.65, -3.65, 1.28), (-0.25, -3.45, 1.24), (-1.20, -3.20, 1.22)
+        elif move == "whip_pan_zoom":
+            start_loc, mid_loc, end_loc = (-0.50, -3.85, 1.18), (0.15, -3.15, 1.25), (1.40, -2.95, 1.26)
         else:  # dramatic_push
-            start_loc, end_loc = (0.55, -5.0, 1.8), (0.0, -3.4, 1.42)
+            start_loc, mid_loc, end_loc = (0.25, -3.80, 1.30), (0.0, -3.20, 1.22), (-0.15, -2.90, 1.20)
 
         cam.location = start_loc
         cam.keyframe_insert(data_path="location", frame=frame_start)
+        cam.location = mid_loc
+        cam.keyframe_insert(data_path="location", frame=whip_start)
         cam.location = end_loc
         cam.keyframe_insert(data_path="location", frame=frame_end)
 
@@ -485,25 +526,20 @@ def animate_scene(spec: dict[str, Any], out_blend: Path) -> None:
 
         root.location.z = base_z
         root.keyframe_insert(data_path="location", frame=frame_start)
-        root.location.z = base_z + 0.08
+        root.location.z = base_z + 0.06
         root.keyframe_insert(data_path="location", frame=mid_frame)
         root.location.z = base_z
         root.keyframe_insert(data_path="location", frame=frame_end)
 
-    # Animate character limbs / gyro / gears / heartbeat / shockwave if present
     for obj in bpy.data.objects:
-        if obj.name == "HeadPivot":
-            obj.rotation_euler = (0.0, 0.0, -0.15)
-            obj.keyframe_insert(data_path="rotation_euler", frame=frame_start)
-            obj.rotation_euler = (0.08, 0.0, 0.18)
-            obj.keyframe_insert(data_path="rotation_euler", frame=frame_end)
-        elif obj.name == "ArmPivot_R":
-            obj.rotation_euler = (0.0, 0.0, 0.0)
-            obj.keyframe_insert(data_path="rotation_euler", frame=frame_start)
-            obj.rotation_euler = (-0.85, 0.25, 0.0)
-            obj.keyframe_insert(data_path="rotation_euler", frame=mid_frame)
-            obj.rotation_euler = (-0.25, 0.05, 0.0)
-            obj.keyframe_insert(data_path="rotation_euler", frame=frame_end)
+        if obj.name == "PropCalloutCard":
+            base_s = Vector(obj.scale)
+            obj.scale = base_s * 0.85
+            obj.keyframe_insert(data_path="scale", frame=frame_start)
+            obj.scale = base_s * 1.02
+            obj.keyframe_insert(data_path="scale", frame=min(frame_end, frame_start + 8))
+            obj.scale = base_s
+            obj.keyframe_insert(data_path="scale", frame=frame_end)
         elif obj.name == "PulseGroup":
             for f in range(frame_start, frame_end + 1, 12):
                 s = 1.12 if ((f // 12) % 2 == 1) else 1.0
@@ -536,9 +572,9 @@ def animate_scene(spec: dict[str, Any], out_blend: Path) -> None:
             obj.keyframe_insert(data_path="rotation_euler", frame=frame_end)
         elif obj.name == "ShockwaveRing":
             base_s = Vector(obj.scale)
-            obj.scale = base_s * 0.88
+            obj.scale = base_s * 0.90
             obj.keyframe_insert(data_path="scale", frame=frame_start)
-            obj.scale = base_s * 1.14
+            obj.scale = base_s * 1.12
             obj.keyframe_insert(data_path="scale", frame=mid_frame)
             obj.scale = base_s * 0.96
             obj.keyframe_insert(data_path="scale", frame=frame_end)
@@ -576,29 +612,18 @@ def render_scene(
         scene.cycles.glossy_bounces = 1
         scene.cycles.transmission_bounces = 0
         scene.cycles.transparent_max_bounces = 2
-        if quality == "high":
-            scene.cycles.samples = 32
-            scene.cycles.adaptive_threshold = 0.02
-        elif quality == "medium":
-            scene.cycles.samples = 16
-            scene.cycles.adaptive_threshold = 0.04
-        else:
-            scene.cycles.samples = 6
-            scene.cycles.adaptive_threshold = 0.08
+        scene.cycles.samples = 32 if quality == "high" else (16 if quality == "medium" else 6)
     elif engine == "BLENDER_EEVEE_NEXT":
-        scene.eevee.taa_render_samples = 8 if quality == "fast" else (16 if quality == "medium" else 32)
-        if hasattr(scene.eevee, "use_shadows"):
-            scene.eevee.use_shadows = True
-        if hasattr(scene.eevee, "shadow_resolution_scale"):
-            scene.eevee.shadow_resolution_scale = 0.5 if quality == "fast" else 1.0
+        scene.eevee.taa_render_samples = 32 if quality == "high" else (16 if quality == "medium" else 8)
     elif engine == "BLENDER_WORKBENCH":
         scene.display.shading.light = "STUDIO"
-        scene.display.shading.color_type = "MATERIAL"
+        scene.display.shading.color_type = "TEXTURE"
         scene.display.shading.show_specular_highlight = True
         scene.display.shading.show_shadows = True
         scene.display.shading.show_cavity = True
         scene.display.shading.background_type = "VIEWPORT"
-        scene.display.shading.background_color = (0.04, 0.055, 0.095)
+        has_planet = bpy.data.objects.get("Planet") is not None
+        scene.display.shading.background_color = (0.015, 0.02, 0.04) if has_planet else TEAL_STUDIO_RGB
         scene.display.render_aa = "8" if quality != "fast" else "5"
 
     bpy.ops.render.render(animation=True)

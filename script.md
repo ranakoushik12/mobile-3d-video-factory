@@ -8,43 +8,43 @@
 - **TTS Voice:** en_US-joe-medium (speed 1.05x)
 
 ## Opening Hook
-> Think about why you can't tickle yourself.
+> If you try to tickle yourself right now, your body barely feels anything.
 
 ## Complete Narration
-Think about why you can't tickle yourself. Stanley Hall and Arthur Allin described a 'tickle' as two different types of phenomena. Because your brain predicts your own touch, the surprise signal vanishes!
+If you try to tickle yourself right now, your body barely feels anything. One type is caused by very light movement across the skin. Because your brain expects your own touch, it cancels the surprise completely!
 
 ## Scene-by-Scene Breakdown
 _Every narration sentence maps 1-to-1 to a rendered 3D scene._
 
 ### Scene 1: Opening Hook
-- **Narration Sentence:** "Think about why you can't tickle yourself."
-- **3D Preset:** `stylized_human` (Accent `#3CE8B5`)
-- **Visual Description:** Dark studio stage with high-contrast rim lighting featuring articulated stylized 3d mannequin standing on an illuminated studio plinth with expressive head and limb rigs.
-- **Camera Movement:** `dolly_in`
-- **Character / Subject Description:** Articulated stylized 3D mannequin standing on an illuminated studio plinth with expressive head and limb rigs.
-- **Animation Instructions:** Subject performs a subtle reaction lean while glowing rim lights sweep across the 3D stage.
-- **Sound Effect Instructions:** Subtle studio cloth/servo rustle with an attention-grabbing pop.
+- **Narration Sentence:** "If you try to tickle yourself right now, your body barely feels anything."
+- **3D Preset:** `stylized_human` (Accent `#5ED13A`)
+- **Visual Description:** Bright teal commercial studio (#4EA6BC) featuring textured modern 3d human character in casual jacket and jeans standing grounded on a bright teal commercial studio set.
+- **Camera Movement:** `hook_push_arc`
+- **Character / Subject Description:** Textured modern 3D human character in casual jacket and jeans standing grounded on a bright teal commercial studio set.
+- **Animation Instructions:** Lead 3D character performs live motion while camera opens with a slow push-arc and ends in a whip-pan.
+- **Sound Effect Instructions:** Upbeat studio pluck and crisp camera whip whoosh.
 
 ### Scene 2: Mechanism Step 1
-- **Narration Sentence:** "Stanley Hall and Arthur Allin described a 'tickle' as two different types of phenomena."
-- **3D Preset:** `anatomy_brain` (Accent `#00D4FF`)
-- **Visual Description:** Focused explainer cutaway showing stylized translucent 3d human head silhouette housing a glowing dual-hemisphere cerebellum and neural core.
-- **Camera Movement:** `orbit_right`
-- **Character / Subject Description:** Stylized translucent 3D human head silhouette housing a glowing dual-hemisphere cerebellum and neural core.
-- **Animation Instructions:** Internal 3D components rotate and pulse rhythmically with floating directional callout indicators.
-- **Sound Effect Instructions:** Soft synaptic electrical hum followed by a crisp pulse ping.
+- **Narration Sentence:** "One type is caused by very light movement across the skin."
+- **3D Preset:** `anatomy_brain` (Accent `#00E5FF`)
+- **Visual Description:** Teal studio cutaway showing textured rigged 3d human lead character beside a glowing neural brain cutaway and firing signal nodes on a bright teal studio backdrop.
+- **Camera Movement:** `studio_orbit_right`
+- **Character / Subject Description:** Textured rigged 3D human lead character beside a glowing neural brain cutaway and firing signal nodes on a bright teal studio backdrop.
+- **Animation Instructions:** X-ray neural/internal overlay rotates beside character with glowing 3D directional arrows and readable callout.
+- **Sound Effect Instructions:** Crisp whip-pan whoosh followed by a soft synaptic pulse chime.
 
 ### Scene 3: Ending Reveal
-- **Narration Sentence:** "Because your brain predicts your own touch, the surprise signal vanishes!"
-- **3D Preset:** `energy_core` (Accent `#A855F7`)
-- **Visual Description:** Dramatic close-up reveal highlighting multi-ringed 3d containment gyro spinning around a luminous plasma reaction core.
-- **Camera Movement:** `pan_up`
-- **Character / Subject Description:** Multi-ringed 3D containment gyro spinning around a luminous plasma reaction core.
-- **Animation Instructions:** Expanding shockwave torus ring pulses outward while the core illuminates at peak brightness.
-- **Sound Effect Instructions:** Rising turbine hum culminating in a clean harmonic impact.
+- **Narration Sentence:** "Because your brain expects your own touch, it cancels the surprise completely!"
+- **3D Preset:** `energy_core` (Accent `#C561E8`)
+- **Visual Description:** Bright studio close-up reveal featuring textured 3d human lead character beside an x-ray energy core and 3d callout card.
+- **Camera Movement:** `whip_pan_zoom`
+- **Character / Subject Description:** Textured 3D human lead character beside an X-ray energy core and 3D callout card.
+- **Animation Instructions:** Camera pushes in cleanly as glowing signal core pulses and callout card snaps into view.
+- **Sound Effect Instructions:** Harmonic shimmer sweep and crisp transition whoosh.
 
 ## Ending
-> Because your brain predicts your own touch, the surprise signal vanishes!
+> Because your brain expects your own touch, it cancels the surprise completely!
 
 ## Sources for Factual Claims
 - [Tickling](https://en.wikipedia.org/wiki/Tickling) (Wikipedia)

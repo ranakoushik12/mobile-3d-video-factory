@@ -16,11 +16,11 @@
     "enabled": true,
     "burn_in": true,
     "export_srt": true,
-    "font_size": 42,
+    "font_size": 46,
     "primary_color": "#FFFFFF",
-    "highlight_color": "#FFD400",
+    "highlight_color": "#FFFFFF",
     "outline_width": 3,
-    "margin_bottom": 220
+    "margin_bottom": 280
   },
   "rendering_quality": "fast",
   "blender_engine": "BLENDER_WORKBENCH",

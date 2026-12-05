@@ -2,6 +2,7 @@
 piper-tts>=1.8.0,<2.0.0
 pathvalidate>=3.0.0,<4.0.0
 
-# Audio & numerical helpers
+# Audio, imaging & numerical helpers
 numpy>=1.26.0
+pillow>=10.0.0
 requests>=2.31.0

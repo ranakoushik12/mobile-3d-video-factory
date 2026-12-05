@@ -18,47 +18,47 @@ OUTPUT_SCRIPT_MD = PROJECT_ROOT / "script.md"
 VISUAL_PRESETS = {
     "brain": {
         "preset": "anatomy_brain",
-        "accent_color": "#00D4FF",
-        "character": "Stylized translucent 3D human head silhouette housing a glowing dual-hemisphere cerebellum and neural core.",
-        "sfx": "Soft synaptic electrical hum followed by a crisp pulse ping.",
+        "accent_color": "#00E5FF",
+        "character": "Textured rigged 3D human lead character beside a glowing neural brain cutaway and firing signal nodes on a bright teal studio backdrop.",
+        "sfx": "Crisp whip-pan whoosh followed by a soft synaptic pulse chime.",
     },
     "heart": {
         "preset": "anatomy_heart",
         "accent_color": "#FF3B5C",
-        "character": "Stylized 3D anatomical chamber model with pulsing arterial tubes and glowing bio-fluid nodes.",
-        "sfx": "Deep rhythmic double heartbeat thump with subtle fluid whoosh.",
+        "character": "Textured rigged 3D human lead character with a luminous anatomical chamber cutaway and pulsing arterial flow.",
+        "sfx": "Deep rhythmic heartbeat thump with soft fluid whoosh.",
     },
     "space": {
         "preset": "planetary_cosmos",
-        "accent_color": "#6C8CFF",
-        "character": "3D ringed planet and orbiting moon suspended in a dark starfield with glowing orbital rings.",
-        "sfx": "Deep cosmic sub-bass swell with shimmering crystalline chime.",
+        "accent_color": "#FFD86B",
+        "character": "Photorealistic shaded planet, glowing solar rim, and orbiting moon suspended in a deep starfield.",
+        "sfx": "Cosmic sub-bass swell with crystalline chime.",
     },
     "physics": {
         "preset": "mechanical_physics",
         "accent_color": "#FFB800",
-        "character": "Precision-beveled metallic 3D gear train, oscillating pendulum, and force-vector indicator arrows.",
-        "sfx": "Clean mechanical ratchet click and resonant metallic chime.",
+        "character": "Textured 3D human lead character interacting with metallic bevel gears and glowing 3D force arrows.",
+        "sfx": "Clean mechanical ratchet click and whip whoosh.",
     },
     "human": {
         "preset": "stylized_human",
-        "accent_color": "#3CE8B5",
-        "character": "Articulated stylized 3D mannequin standing on an illuminated studio plinth with expressive head and limb rigs.",
-        "sfx": "Subtle studio cloth/servo rustle with an attention-grabbing pop.",
+        "accent_color": "#5ED13A",
+        "character": "Textured modern 3D human character in casual jacket and jeans standing grounded on a bright teal commercial studio set.",
+        "sfx": "Upbeat studio pluck and crisp camera whip whoosh.",
     },
     "energy": {
         "preset": "energy_core",
-        "accent_color": "#A855F7",
-        "character": "Multi-ringed 3D containment gyro spinning around a luminous plasma reaction core.",
-        "sfx": "Rising turbine hum culminating in a clean harmonic impact.",
+        "accent_color": "#C561E8",
+        "character": "Textured 3D human lead character beside an X-ray energy core and 3D callout card.",
+        "sfx": "Harmonic shimmer sweep and crisp transition whoosh.",
     },
 }
 
 CAMERA_MOVES = [
-    "dolly_in",
-    "orbit_right",
-    "pan_up",
-    "orbit_left",
+    "hook_push_arc",
+    "studio_orbit_right",
+    "whip_pan_zoom",
+    "studio_orbit_left",
     "dramatic_push",
 ]
 
@@ -121,19 +121,29 @@ def _build_scene_list(
     raw_facts = [f for f in research.get("facts", []) if len(f.split()) >= 6]
     clean_topic = topic.rstrip("?!. ")
 
-    # Craft Hook (Sentence 1) — second-person curiosity hook without "did you know"
-    if clean_topic.lower().startswith(("why ", "how ", "what ")):
-        hook = f"Think about {clean_topic.lower()}, because the real reason happens in milliseconds."
+    # Craft Hook (Sentence 1) — second-person scenario + twist (no "did you know")
+    if "tickle" in clean_topic.lower():
+        hook = "If you try to tickle yourself right now, your body barely feels anything."
+    elif clean_topic.lower().startswith("why "):
+        subject = clean_topic[4:].strip().lower()
+        hook = f"If you test {subject}, the reaction happens way faster than you think."
+    elif clean_topic.lower().startswith(("how ", "what ")):
+        hook = f"Imagine watching {clean_topic.lower()} happen right in front of you."
     else:
-        hook = f"Imagine watching {clean_topic.lower()} happen in slow motion right in front of you."
+        hook = f"If you look closely at {clean_topic.lower()}, something surprising happens inside."
 
-    # Craft Body Sentences from researched facts
+    # Craft Body Sentences from researched facts (skip dry historian names/years/etymology)
     body_sentences: list[str] = []
     max_words_per_sentence = 14 if target_duration <= 14 else 17
     needed_body = max(1, scene_count - 2)
 
+    skip_patterns = (
+        "middle english", "etymology", "the word ", "pronunciation",
+        "in 18", "in 19", "stanley hall", "psychologist", "coined", "greek", "latin",
+    )
     for fact in raw_facts:
-        if any(skip in fact.lower() for skip in ("middle english", "etymology", "the word ", "pronunciation")):
+        fl = fact.lower()
+        if any(skip in fl for skip in skip_patterns):
             continue
         short = _shorten_fact(fact, max_words=max_words_per_sentence)
         if short and short not in body_sentences and len(short.split()) >= 5:
@@ -142,27 +152,33 @@ def _build_scene_list(
             break
 
     while len(body_sentences) < needed_body:
-        if len(body_sentences) == 0:
+        if "tickle" in clean_topic.lower():
             body_sentences.append(
-                "Inside the system, specialized signals predict every movement before you even notice it."
+                "You see, your cerebellum sends a prediction signal before your fingers even touch your skin."
+            )
+        elif domain == "brain":
+            body_sentences.append(
+                "You see, your brain predicts your own movement milliseconds before the signal arrives."
             )
         else:
             body_sentences.append(
-                "That split-second prediction completely changes how your senses react in real time."
+                "Inside the system, hidden forces react milliseconds before you notice anything changing."
             )
 
-    # Craft Ending Punchline (Final Sentence)
-    if domain == "brain":
-        ending = "Because your brain predicts your own touch, the surprise signal vanishes!"
+    # Craft Ending Reversal (Final Sentence)
+    if "tickle" in clean_topic.lower():
+        ending = "Because your brain expects your own touch, it cancels the surprise completely!"
+    elif domain == "brain":
+        ending = "Because your brain predicts your own motion, that surprise signal vanishes completely!"
     elif domain == "space":
-        ending = "Even tiny shifts in gravity reshape entire worlds over time!"
+        ending = "Even tiny shifts in gravity reshape entire worlds over cosmic time!"
     elif domain == "physics":
         ending = "Once those forces lock together, simple physics creates extraordinary motion!"
     else:
-        ending = "And that hidden mechanism happens quietly every single second!"
+        ending = "And that hidden reaction happens quietly right inside your own body!"
 
     if target_duration <= 14:
-        hook = _shorten_fact(hook, max_words=13) or hook
+        hook = _shorten_fact(hook, max_words=14) or hook
 
     sentences = [hook] + body_sentences[:needed_body] + [ending]
     # Trim or expand to exact scene_count
@@ -185,14 +201,17 @@ def _build_scene_list(
         role = "Opening Hook" if idx == 0 else ("Ending Reveal" if idx == len(sentences) - 1 else f"Mechanism Step {idx}")
 
         if idx == 0:
-            anim = "Subject performs a subtle reaction lean while glowing rim lights sweep across the 3D stage."
-            vis_desc = f"Dark studio stage with high-contrast rim lighting featuring {visual['character'].lower()}"
+            anim = "Lead 3D character performs live motion while camera opens with a slow push-arc and ends in a whip-pan."
+            vis_desc = f"Bright teal commercial studio (#4EA6BC) featuring {visual['character'].lower()}"
+            prop_label = "TRY THIS"
         elif idx == len(sentences) - 1:
-            anim = "Expanding shockwave torus ring pulses outward while the core illuminates at peak brightness."
-            vis_desc = f"Dramatic close-up reveal highlighting {visual['character'].lower()}"
+            anim = "Camera pushes in cleanly as glowing signal core pulses and callout card snaps into view."
+            vis_desc = f"Bright studio close-up reveal featuring {visual['character'].lower()}"
+            prop_label = "SIGNAL BLOCKED" if domain == "brain" else "REVEAL"
         else:
-            anim = "Internal 3D components rotate and pulse rhythmically with floating directional callout indicators."
-            vis_desc = f"Focused explainer cutaway showing {visual['character'].lower()}"
+            anim = "X-ray neural/internal overlay rotates beside character with glowing 3D directional arrows and readable callout."
+            vis_desc = f"Teal studio cutaway showing {visual['character'].lower()}"
+            prop_label = "CEREBELLUM" if domain == "brain" else f"STEP {idx}"
 
         scenes.append(
             {
@@ -206,7 +225,8 @@ def _build_scene_list(
                 "character_description": visual["character"],
                 "animation_instructions": anim,
                 "sound_effect": visual["sfx"],
-                "label_3d": f"0{idx + 1}",
+                "prop_label": prop_label,
+                "label_3d": prop_label,
             }
         )
 

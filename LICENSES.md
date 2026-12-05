@@ -32,5 +32,9 @@ Voice models are downloaded on demand during build/CI into `assets/voices/` (not
 - **Software:** FFmpeg (`libx264`, `aac`, `libass` subtitle rendering).
 - **License:** **LGPL-2.1-or-later / GPL-2.0-or-later** depending on system build flags on Ubuntu (`apt-get install ffmpeg`).
 
-## 6. Public Research APIs
+## 6. 3D Character & Prop Assets (Downloaded On Demand)
+- **`CesiumMan.glb`** (`KhronosGroup/glTF-Sample-Assets`): **CC BY 4.0** (courtesy of Cesium).
+- **`Michelle.glb` / `Xbot.glb`** (`mrdoob/three.js` Mixamo examples): Royalty-free for rendered video output; raw `.glb` files are downloaded at runtime into `assets/models/` (gitignored) and not redistributed in the repository.
+
+## 7. Public Research APIs
 - **Wikipedia REST API & DuckDuckGo Instant Answer API:** Used free without API keys for factual background and source links. Wikipedia text is licensed under **CC BY-SA 4.0**; generated scripts synthesize original phrasing and include source links in `script.md`.

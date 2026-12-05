@@ -22,19 +22,32 @@ OUTPUT_FINAL_MP4 = PROJECT_ROOT / "output" / "final_video.mp4"
 
 
 def _build_sfx_bed(timings: dict[str, Any], sample_rate: int, out_wav: Path) -> Path:
-    """Synthesize a subtle ambient bed and gentle transition whooshes matched to scene cuts."""
+    """Synthesize a light quirky marimba/pluck bed (-13 dB under VO) + whip-pan whooshes."""
     total_sec = max(1.0, float(timings["total_audio_duration_sec"]))
     n_samples = int(round(total_sec * sample_rate))
     t = np.linspace(0.0, total_sec, n_samples, endpoint=False, dtype=np.float32)
 
-    # Soft low-frequency warm ambient drone (-26 dB)
-    ambient = 0.025 * np.sin(2.0 * math.pi * 65.0 * t) + 0.015 * np.sin(2.0 * math.pi * 97.5 * t)
+    # Light quirky marimba/pluck pattern (C5 - E5 - G5 - A5) at 120 BPM (0.25s steps)
+    bed = np.zeros(n_samples, dtype=np.float32)
+    notes = [523.25, 659.25, 783.99, 880.0, 659.25, 783.99, 987.77, 783.99]
+    step_sec = 0.25
+    step_count = int(total_sec / step_sec) + 1
+    for i in range(step_count):
+        s_idx = int(i * step_sec * sample_rate)
+        dur_s = min(int(0.22 * sample_rate), n_samples - s_idx)
+        if dur_s <= 0:
+            break
+        lt = np.arange(dur_s, dtype=np.float32) / float(sample_rate)
+        freq = notes[i % len(notes)]
+        env = np.exp(-lt * 14.0)
+        pluck = (np.sin(2.0 * math.pi * freq * lt) + 0.35 * np.sin(4.0 * math.pi * freq * lt)) * env
+        bed[s_idx : s_idx + dur_s] += pluck * 0.045
 
-    # Subtle filtered-noise whoosh at scene transitions
+    # Crisp whip-pan transition whooshes at scene cuts
     rng = np.random.default_rng(42)
     for scene in timings["scenes"][1:]:
         cut_sec = float(scene["start_sec"])
-        whoosh_len = int(0.32 * sample_rate)
+        whoosh_len = int(0.26 * sample_rate)
         start_idx = max(0, int(cut_sec * sample_rate) - whoosh_len // 2)
         end_idx = min(n_samples, start_idx + whoosh_len)
         count = end_idx - start_idx
@@ -42,12 +55,11 @@ def _build_sfx_bed(timings: dict[str, Any], sample_rate: int, out_wav: Path) -> 
             continue
         env = np.hanning(count).astype(np.float32)
         noise = rng.normal(0.0, 1.0, size=count).astype(np.float32)
-        # Smooth noise into low-mid whoosh using simple moving average
-        kernel = np.ones(24, dtype=np.float32) / 24.0
-        whoosh = np.convolve(noise, kernel, mode="same") * env * 0.14
-        ambient[start_idx:end_idx] += whoosh
+        kernel = np.ones(18, dtype=np.float32) / 18.0
+        whoosh = np.convolve(noise, kernel, mode="same") * env * 0.16
+        bed[start_idx:end_idx] += whoosh
 
-    pcm = np.clip(ambient * 32767.0, -32767.0, 32767.0).astype(np.int16)
+    pcm = np.clip(bed * 32767.0, -32767.0, 32767.0).astype(np.int16)
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(out_wav), "wb") as wf:
         wf.setnchannels(1)

@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from src.assets_manager import PROPS_DIR, ensure_human_models, generate_prop_card_texture
 from src.config_loader import PROJECT_ROOT, load_config
 from src.generate_script import OUTPUT_SCRIPT_JSON
 
@@ -39,12 +40,25 @@ def generate_scenes(cfg: dict[str, Any] | None = None) -> list[Path]:
     script_data = json.loads(OUTPUT_SCRIPT_JSON.read_text(encoding="utf-8"))
     SCENES_DIR.mkdir(parents=True, exist_ok=True)
 
+    models = ensure_human_models()
+    lead_glb = str(models.get("Michelle.glb") or next(iter(models.values())))
+
     generated: list[Path] = []
     for scene in script_data["scenes"]:
         idx = int(scene["scene_number"])
+        prop_tex = generate_prop_card_texture(
+            scene.get("prop_label") or scene.get("label_3d") or f"STEP {idx}",
+            PROPS_DIR / f"prop_{idx:02d}.png",
+            accent_hex=scene.get("accent_color", "#D7263D"),
+        )
+        enriched_scene = {
+            **scene,
+            "human_glb_path": lead_glb,
+            "prop_texture_path": str(prop_tex),
+        }
         spec_path = SCENES_DIR / f"scene_{idx:02d}_spec.json"
         blend_path = SCENES_DIR / f"scene_{idx:02d}.blend"
-        spec_path.write_text(json.dumps(scene, indent=2), encoding="utf-8")
+        spec_path.write_text(json.dumps(enriched_scene, indent=2), encoding="utf-8")
 
         cmd = [
             blender_bin,
