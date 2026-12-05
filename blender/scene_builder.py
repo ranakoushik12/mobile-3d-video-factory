@@ -502,15 +502,21 @@ def _build_timing_gate_overlay(accent_rgba: tuple[float, float, float, float], l
 
 
 def _setup_camera_rig(preset: str) -> bpy.types.Object:
-    target_loc = (0.0, 0.0, 1.15) if preset != "planetary_cosmos" else (0.0, 0.0, 1.25)
+    if preset == "planetary_cosmos":
+        target_loc = (0.0, 0.0, 1.25)
+    elif preset == "timing_gate":
+        target_loc = (0.0, 0.0, 1.25)
+    else:
+        target_loc = (0.0, 0.0, 1.15)
     bpy.ops.object.empty_add(type="PLAIN_AXES", location=target_loc)
     target = bpy.context.active_object
     target.name = "CameraTarget"
 
-    bpy.ops.object.camera_add(location=(0.0, -3.55, 1.22))
+    cam_loc = (0.0, -7.4, 1.65) if preset == "timing_gate" else (0.0, -3.55, 1.22)
+    bpy.ops.object.camera_add(location=cam_loc)
     cam = bpy.context.active_object
     cam.name = "MainCamera"
-    cam.data.lens = 40.0
+    cam.data.lens = 30.0 if preset == "timing_gate" else 40.0
 
     track = cam.constraints.new(type="TRACK_TO")
     track.target = target
@@ -541,7 +547,9 @@ def build_scene(spec: dict[str, Any], out_blend: Path) -> None:
         timer = {1: "2 ms", 2: "6 ms", 3: "18 ms"}.get(idx, "12 ms")
         status = "fail" if idx == 1 else "pass"
         _build_timing_gate_overlay(accent_rgba, (0.0, -0.35, 0.0), letter, timer, status)
-        _add_prop_card(prop_tex, (0.55, -0.5, 2.15))
+        card = _add_prop_card(prop_tex, (2.05, -0.45, 2.25))
+        if card is not None:
+            card.scale = (0.62, 0.31, 1.0)
     elif preset == "stylized_human":
         # Hero lead character centered on bright teal studio backdrop
         _import_human_glb(human_glb, location_x=-0.22, yaw_deg=14.0)
@@ -579,9 +587,17 @@ def animate_scene(spec: dict[str, Any], out_blend: Path) -> None:
 
     cam = bpy.data.objects.get("MainCamera")
     move = spec.get("camera_movement", "hook_push_arc")
+    timing_gate = spec.get("visual_preset") == "timing_gate"
 
     if cam:
-        if move == "hook_push_arc":
+        if timing_gate:
+            if move == "studio_orbit_right":
+                start_loc, mid_loc, end_loc = (-1.6, -7.9, 1.75), (0.15, -7.1, 1.65), (1.7, -6.5, 1.55)
+            elif move == "whip_pan_zoom":
+                start_loc, mid_loc, end_loc = (-1.8, -8.1, 1.60), (0.2, -6.9, 1.70), (1.9, -6.0, 1.60)
+            else:  # hook_push_arc and any other move
+                start_loc, mid_loc, end_loc = (-1.7, -8.0, 1.72), (-0.3, -7.2, 1.65), (1.3, -6.3, 1.55)
+        elif move == "hook_push_arc":
             start_loc, mid_loc, end_loc = (-0.35, -3.75, 1.32), (0.05, -3.35, 1.25), (1.35, -3.15, 1.22)
         elif move == "studio_orbit_right":
             start_loc, mid_loc, end_loc = (-0.65, -3.65, 1.28), (0.25, -3.45, 1.24), (1.20, -3.20, 1.22)
