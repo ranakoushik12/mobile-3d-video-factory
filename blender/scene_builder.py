@@ -169,8 +169,9 @@ def _add_smooth_part(
     mat: bpy.types.Material,
     parent: bpy.types.Object | None = None,
     rotation: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    **prim_kwargs: Any,
 ) -> bpy.types.Object:
-    primitive_fn(location=location)
+    primitive_fn(location=location, **prim_kwargs)
     obj = bpy.context.active_object
     obj.name = name
     obj.scale = scale
@@ -220,7 +221,19 @@ def _build_stylized_human(accent_rgba: tuple[float, float, float, float]) -> Non
         _add_smooth_part(bpy.ops.mesh.primitive_cylinder_add, f"Arm_{side}", (sign * 0.06, 0.0, -0.32), (0.085, 0.085, 0.30), body_mat, arm_pivot, (0.0, sign * 0.14, 0.0))
 
     # Signal pulse halo around head
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 2.25), (0.45, 0.45, 0.45), glow_mat, root)
+    _add_smooth_part(
+        bpy.ops.mesh.primitive_torus_add,
+        "ShockwaveRing",
+        (0.0, 0.0, 2.55),
+        (0.45, 0.45, 0.45),
+        glow_mat,
+        root,
+        (math.radians(15), 0.0, 0.0),
+        major_radius=1.0,
+        minor_radius=0.05,
+        major_segments=48,
+        minor_segments=16,
+    )
 
 
 def _build_anatomy_brain(accent_rgba: tuple[float, float, float, float]) -> None:
@@ -245,7 +258,19 @@ def _build_anatomy_brain(accent_rgba: tuple[float, float, float, float]) -> None
         loc = (math.cos(angle) * 0.52, math.sin(angle) * 0.52, 0.15 + 0.22 * math.sin(i * 1.7))
         _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, f"Synapse_{i}", loc, (0.075, 0.075, 0.075), core_mat, root)
 
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (1.15, 1.15, 1.15), core_mat, root)
+    _add_smooth_part(
+        bpy.ops.mesh.primitive_torus_add,
+        "ShockwaveRing",
+        (0.0, 0.0, 0.0),
+        (1.18, 1.18, 1.18),
+        core_mat,
+        root,
+        (math.radians(22), math.radians(-12), 0.0),
+        major_radius=1.0,
+        minor_radius=0.03,
+        major_segments=64,
+        minor_segments=16,
+    )
 
 
 def _build_anatomy_heart(accent_rgba: tuple[float, float, float, float]) -> None:
@@ -265,7 +290,7 @@ def _build_anatomy_heart(accent_rgba: tuple[float, float, float, float]) -> None
     _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "ChamberUpper", (-0.28, -0.05, 0.42), (0.35, 0.32, 0.36), organ_mat, pulse_group)
     _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "AortaArch", (0.05, 0.0, 0.65), (0.35, 0.35, 0.35), organ_mat, pulse_group, (math.radians(90), 0.0, 0.2))
     _add_smooth_part(bpy.ops.mesh.primitive_cylinder_add, "VenaCava", (0.34, 0.05, 0.52), (0.13, 0.13, 0.45), vessel_mat, pulse_group)
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (0.95, 0.95, 0.95), glow_mat, root)
+    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (0.98, 0.98, 0.98), glow_mat, root, (math.radians(20), 0.0, 0.0), major_radius=1.0, minor_radius=0.03, major_segments=64, minor_segments=16)
 
 
 def _build_planetary_cosmos(accent_rgba: tuple[float, float, float, float]) -> None:
@@ -279,7 +304,7 @@ def _build_planetary_cosmos(accent_rgba: tuple[float, float, float, float]) -> N
     star_mat = _make_material("StarGlow", (1.0, 0.96, 0.88, 1.0), emission_color=(1.0, 0.96, 0.88, 1.0), emission_strength=6.0)
 
     _add_smooth_part(bpy.ops.mesh.primitive_uv_sphere_add, "Planet", (0.0, 0.0, 0.0), (0.72, 0.72, 0.72), planet_mat, root)
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (1.18, 1.18, 0.22), ring_mat, root, (math.radians(22), math.radians(-12), 0.0))
+    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (1.18, 1.18, 0.22), ring_mat, root, (math.radians(22), math.radians(-12), 0.0), major_radius=1.0, minor_radius=0.04, major_segments=64, minor_segments=16)
 
     orbit_pivot = bpy.data.objects.new("OrbitPivot", None)
     bpy.context.collection.objects.link(orbit_pivot)
@@ -347,7 +372,7 @@ def _build_mechanical_physics(accent_rgba: tuple[float, float, float, float]) ->
     g2.parent = p2
     g2.data.materials.append(steel_mat)
 
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (1.08, 1.08, 1.08), glow_mat, root)
+    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (1.12, 1.12, 1.12), glow_mat, root, (math.radians(20), 0.0, 0.0), major_radius=1.0, minor_radius=0.03, major_segments=64, minor_segments=16)
 
 
 def _build_energy_core(accent_rgba: tuple[float, float, float, float]) -> None:
@@ -358,10 +383,10 @@ def _build_energy_core(accent_rgba: tuple[float, float, float, float]) -> None:
     metal_mat = _make_material("GyroMetal", (0.25, 0.28, 0.34, 1.0), metallic=0.88, roughness=0.22)
     core_mat = _make_material("PlasmaCore", accent_rgba, emission_color=accent_rgba, emission_strength=6.5)
 
-    _add_smooth_part(bpy.ops.mesh.primitive_ico_sphere_add, "PlasmaCore", (0.0, 0.0, 0.0), (0.38, 0.38, 0.38), core_mat, root)
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "GyroRing_1", (0.0, 0.0, 0.0), (0.68, 0.68, 0.68), metal_mat, root, (0.4, 0.2, 0.0))
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "GyroRing_2", (0.0, 0.0, 0.0), (0.90, 0.90, 0.90), metal_mat, root, (-0.5, 0.7, 0.2))
-    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (1.14, 1.14, 1.14), core_mat, root)
+    _add_smooth_part(bpy.ops.mesh.primitive_ico_sphere_add, "PlasmaCore", (0.0, 0.0, 0.0), (0.42, 0.42, 0.42), core_mat, root, subdivisions=3)
+    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "GyroRing_1", (0.0, 0.0, 0.0), (0.72, 0.72, 0.72), metal_mat, root, (0.45, 0.25, 0.0), major_radius=1.0, minor_radius=0.06, major_segments=64, minor_segments=16)
+    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "GyroRing_2", (0.0, 0.0, 0.0), (0.94, 0.94, 0.94), metal_mat, root, (-0.55, 0.72, 0.2), major_radius=1.0, minor_radius=0.05, major_segments=64, minor_segments=16)
+    _add_smooth_part(bpy.ops.mesh.primitive_torus_add, "ShockwaveRing", (0.0, 0.0, 0.0), (1.18, 1.18, 1.18), core_mat, root, (math.radians(18), 0.0, 0.0), major_radius=1.0, minor_radius=0.03, major_segments=64, minor_segments=16)
 
 
 PRESET_BUILDERS = {

@@ -17,6 +17,7 @@ assets/voices/MODEL_CARD
 output/scenes/
 output/frames/
 output/clips/
+output/verified_run*/
 output/*.wav
 output/*.mp4
 output/*.srt
