@@ -113,12 +113,14 @@ jobs:
       - name: Run 3D Video Factory Pipeline
         env:
           PYTHONPATH: "."
+          PYTHONUNBUFFERED: "1"
+          ORT_LOG_SEVERITY_LEVEL: "3"
           VIDEO_TOPIC: ${{ inputs.video_topic }}
           VIDEO_DURATION_SEC: ${{ inputs.video_duration_sec }}
           RENDERING_QUALITY: ${{ inputs.rendering_quality }}
           TTS_VOICE: ${{ inputs.tts_voice }}
         run: |
-          python3 src/run_pipeline.py --mode "${{ inputs.mode || 'full_pipeline' }}"
+          python3 -u src/run_pipeline.py --mode "${{ inputs.mode || 'full_pipeline' }}"
 
       - name: Upload Finished Video & Production Artifacts
         if: always()

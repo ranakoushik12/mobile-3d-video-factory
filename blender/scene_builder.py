@@ -66,7 +66,7 @@ def _make_material(
     roughness: float = 0.35,
     emission_color: tuple[float, float, float, float] | None = None,
     emission_strength: float = 0.0,
-    transmission: float = 0.0,
+    alpha: float = 1.0,
 ) -> bpy.types.Material:
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
@@ -75,8 +75,8 @@ def _make_material(
         bsdf.inputs["Base Color"].default_value = base_color
         bsdf.inputs["Metallic"].default_value = metallic
         bsdf.inputs["Roughness"].default_value = roughness
-        if "Transmission Weight" in bsdf.inputs:
-            bsdf.inputs["Transmission Weight"].default_value = transmission
+        if "Alpha" in bsdf.inputs:
+            bsdf.inputs["Alpha"].default_value = alpha
         if emission_color and "Emission Color" in bsdf.inputs:
             bsdf.inputs["Emission Color"].default_value = emission_color
             bsdf.inputs["Emission Strength"].default_value = emission_strength
@@ -222,7 +222,7 @@ def _build_anatomy_brain(accent_rgba: tuple[float, float, float, float]) -> None
     bpy.context.collection.objects.link(root)
     root.location = (0.0, 0.0, 1.35)
 
-    glass_mat = _make_material("CraniumGlass", (0.85, 0.93, 1.0, 1.0), metallic=0.0, roughness=0.12, transmission=0.72)
+    glass_mat = _make_material("CraniumGlass", (0.70, 0.88, 1.0, 1.0), metallic=0.1, roughness=0.15, alpha=0.28)
     brain_mat = _make_material("BrainTissue", (0.92, 0.48, 0.56, 1.0), metallic=0.05, roughness=0.45)
     core_mat = _make_material("NeuralCore", accent_rgba, emission_color=accent_rgba, emission_strength=5.5)
 
@@ -540,20 +540,20 @@ def render_scene(
         scene.cycles.device = "CPU"
         scene.cycles.use_adaptive_sampling = True
         scene.cycles.use_denoising = True
-        scene.cycles.max_bounces = 4
-        scene.cycles.diffuse_bounces = 2
-        scene.cycles.glossy_bounces = 2
-        scene.cycles.transmission_bounces = 2
+        scene.cycles.max_bounces = 2
+        scene.cycles.diffuse_bounces = 1
+        scene.cycles.glossy_bounces = 1
+        scene.cycles.transmission_bounces = 0
         scene.cycles.transparent_max_bounces = 2
         if quality == "high":
-            scene.cycles.samples = 48
-            scene.cycles.adaptive_threshold = 0.015
+            scene.cycles.samples = 32
+            scene.cycles.adaptive_threshold = 0.02
         elif quality == "medium":
-            scene.cycles.samples = 24
-            scene.cycles.adaptive_threshold = 0.03
+            scene.cycles.samples = 16
+            scene.cycles.adaptive_threshold = 0.04
         else:
-            scene.cycles.samples = 12
-            scene.cycles.adaptive_threshold = 0.06
+            scene.cycles.samples = 6
+            scene.cycles.adaptive_threshold = 0.08
     elif engine == "BLENDER_EEVEE_NEXT":
         scene.eevee.taa_render_samples = 16 if quality == "fast" else (32 if quality == "medium" else 64)
 

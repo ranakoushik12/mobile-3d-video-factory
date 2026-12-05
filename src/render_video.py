@@ -72,7 +72,8 @@ def render_all_scenes(cfg: dict[str, Any] | None = None) -> list[Path]:
 
         print(
             f"[render_video] Rendering scene {idx} ({scene['frame_count']} frames, "
-            f"{width}x{height}, {engine}/{quality})..."
+            f"{width}x{height}, {engine}/{quality})...",
+            flush=True,
         )
         cmd = [
             blender_bin,
@@ -96,12 +97,29 @@ def render_all_scenes(cfg: dict[str, Any] | None = None) -> list[Path]:
             str(fps),
         ]
 
-        proc = subprocess.run(cmd, capture_output=True, text=True)
+        tail_lines: list[str] = []
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+        )
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            clean = line.rstrip()
+            tail_lines.append(clean)
+            if len(tail_lines) > 40:
+                tail_lines.pop(0)
+            if "Saved:" in clean or "Time:" in clean or "Error" in clean:
+                print(f"  [scene {idx}] {clean}", flush=True)
+        returncode = proc.wait()
+
         pngs = sorted(frames_dir.glob("frame_*.png"))
-        if proc.returncode != 0 or len(pngs) < int(scene["frame_count"]):
+        if returncode != 0 or len(pngs) < int(scene["frame_count"]):
             raise RuntimeError(
                 f"Blender render failed for scene {idx} (rendered {len(pngs)}/{scene['frame_count']}):\n"
-                f"{proc.stdout[-1500:]}\n{proc.stderr[-1500:]}"
+                + "\n".join(tail_lines)
             )
 
         clip_path = CLIPS_DIR / f"scene_{idx:02d}.mp4"
