@@ -69,7 +69,8 @@ def _make_material(
     alpha: float = 1.0,
 ) -> bpy.types.Material:
     mat = bpy.data.materials.new(name=name)
-    mat.diffuse_color = emission_color if emission_color else base_color
+    col = emission_color if emission_color else base_color
+    mat.diffuse_color = (col[0], col[1], col[2], alpha)
     mat.metallic = metallic
     mat.roughness = roughness
     mat.use_nodes = True
@@ -571,6 +572,9 @@ def render_scene(
         scene.display.shading.show_specular_highlight = True
         scene.display.shading.show_shadows = True
         scene.display.shading.show_cavity = True
+        scene.display.shading.background_type = "VIEWPORT"
+        scene.display.shading.background_color = (0.04, 0.055, 0.095)
+        scene.display.render_aa = "8" if quality != "fast" else "5"
 
     bpy.ops.render.render(animation=True)
 
