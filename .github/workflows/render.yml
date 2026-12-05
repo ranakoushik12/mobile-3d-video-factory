@@ -71,6 +71,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             ffmpeg \
             fonts-dejavu-core \
+            xvfb \
+            libgl1-mesa-dri \
+            libglu1-mesa \
+            libegl1 \
             libxi6 \
             libxxf86vm1 \
             libxfixes3 \
@@ -120,7 +124,7 @@ jobs:
           RENDERING_QUALITY: ${{ inputs.rendering_quality }}
           TTS_VOICE: ${{ inputs.tts_voice }}
         run: |
-          python3 -u src/run_pipeline.py --mode "${{ inputs.mode || 'full_pipeline' }}"
+          xvfb-run -a -s "-screen 0 1280x1280x24" python3 -u src/run_pipeline.py --mode "${{ inputs.mode || 'full_pipeline' }}"
 
       - name: Upload Finished Video & Production Artifacts
         if: always()

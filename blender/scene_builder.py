@@ -69,6 +69,9 @@ def _make_material(
     alpha: float = 1.0,
 ) -> bpy.types.Material:
     mat = bpy.data.materials.new(name=name)
+    mat.diffuse_color = emission_color if emission_color else base_color
+    mat.metallic = metallic
+    mat.roughness = roughness
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     if bsdf:
@@ -80,6 +83,8 @@ def _make_material(
         if emission_color and "Emission Color" in bsdf.inputs:
             bsdf.inputs["Emission Color"].default_value = emission_color
             bsdf.inputs["Emission Strength"].default_value = emission_strength
+    if alpha < 1.0:
+        mat.blend_method = "BLEND" if hasattr(mat, "blend_method") else "OPAQUE"
     return mat
 
 
@@ -555,7 +560,17 @@ def render_scene(
             scene.cycles.samples = 6
             scene.cycles.adaptive_threshold = 0.08
     elif engine == "BLENDER_EEVEE_NEXT":
-        scene.eevee.taa_render_samples = 16 if quality == "fast" else (32 if quality == "medium" else 64)
+        scene.eevee.taa_render_samples = 8 if quality == "fast" else (16 if quality == "medium" else 32)
+        if hasattr(scene.eevee, "use_shadows"):
+            scene.eevee.use_shadows = True
+        if hasattr(scene.eevee, "shadow_resolution_scale"):
+            scene.eevee.shadow_resolution_scale = 0.5 if quality == "fast" else 1.0
+    elif engine == "BLENDER_WORKBENCH":
+        scene.display.shading.light = "STUDIO"
+        scene.display.shading.color_type = "MATERIAL"
+        scene.display.shading.show_specular_highlight = True
+        scene.display.shading.show_shadows = True
+        scene.display.shading.show_cavity = True
 
     bpy.ops.render.render(animation=True)
 

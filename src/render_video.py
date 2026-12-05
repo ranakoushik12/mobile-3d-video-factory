@@ -111,7 +111,7 @@ def render_all_scenes(cfg: dict[str, Any] | None = None) -> list[Path]:
             tail_lines.append(clean)
             if len(tail_lines) > 40:
                 tail_lines.pop(0)
-            if "Saved:" in clean or "Time:" in clean or "Error" in clean:
+            if "Saved:" in clean or "Error" in clean or "Time:" in clean and "Remaining:" not in clean and "Updating" not in clean and "Synchronizing" not in clean:
                 print(f"  [scene {idx}] {clean}", flush=True)
         returncode = proc.wait()
 
