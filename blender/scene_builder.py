@@ -111,10 +111,13 @@ def _setup_world_and_lights(preset: str, accent_rgba: tuple[float, float, float,
     bg = world.node_tree.nodes.get("Background")
     if bg:
         if preset == "planetary_cosmos":
+            world.color = (0.01, 0.015, 0.03)
             bg.inputs["Color"].default_value = (0.01, 0.015, 0.03, 1.0)
             bg.inputs["Strength"].default_value = 0.8
         else:
-            bg.inputs["Color"].default_value = (*TEAL_STUDIO_RGB, 1.0)
+            # Linear RGB equivalent of #4EA6BC so Workbench WORLD background renders bright teal
+            world.color = (0.078, 0.38, 0.50)
+            bg.inputs["Color"].default_value = (0.078, 0.38, 0.50, 1.0)
             bg.inputs["Strength"].default_value = 1.0
 
     # Bright commercial 3-point studio lights
@@ -151,7 +154,7 @@ def _add_studio_stage(preset: str) -> None:
     floor = bpy.context.active_object
     floor.name = "StudioFloor"
     floor.data.materials.append(
-        _make_material("StudioFloorMat", (0.24, 0.56, 0.65, 1.0), metallic=0.02, roughness=0.75)
+        _make_material("StudioFloorMat", (0.12, 0.45, 0.56, 1.0), metallic=0.02, roughness=0.75)
     )
 
 
@@ -461,9 +464,9 @@ def build_scene(spec: dict[str, Any], out_blend: Path) -> None:
         _add_prop_card(prop_tex, (0.0, -0.2, 2.15))
     elif preset == "stylized_human":
         # Hero lead character centered on bright teal studio backdrop
-        _import_human_glb(human_glb, location_x=-0.12, yaw_deg=12.0)
-        _add_prop_card(prop_tex, (0.48, -0.1, 1.72))
-        _add_3d_arrow((0.26, -0.1, 1.48), accent_rgba, point_right=True)
+        _import_human_glb(human_glb, location_x=-0.22, yaw_deg=14.0)
+        _add_prop_card(prop_tex, (0.48, -0.05, 1.82))
+        _add_3d_arrow((0.28, -0.05, 1.38), accent_rgba, point_right=True)
     else:
         # Side-by-side human + X-ray/mechanism cutaway + prop card (ref 35 composition)
         _import_human_glb(human_glb, location_x=-0.42, yaw_deg=22.0)
@@ -621,9 +624,10 @@ def render_scene(
         scene.display.shading.show_specular_highlight = True
         scene.display.shading.show_shadows = True
         scene.display.shading.show_cavity = True
-        scene.display.shading.background_type = "VIEWPORT"
+        scene.display.shading.background_type = "WORLD"
         has_planet = bpy.data.objects.get("Planet") is not None
-        scene.display.shading.background_color = (0.015, 0.02, 0.04) if has_planet else TEAL_STUDIO_RGB
+        if scene.world:
+            scene.world.color = (0.01, 0.015, 0.03) if has_planet else (0.078, 0.38, 0.50)
         scene.display.render_aa = "8" if quality != "fast" else "5"
 
     bpy.ops.render.render(animation=True)
