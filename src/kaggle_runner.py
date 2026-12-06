@@ -16,7 +16,7 @@ from src.config_loader import PROJECT_ROOT
 
 KAGGLE_CREDS_PATH = Path.home() / ".kaggle" / "kaggle.json"
 REPO_HTTPS_URL = "https://github.com/ranakoushik12/mobile-3d-video-factory.git"
-DEFAULT_SLUG = "zack-d-films-blender-gpu"
+DEFAULT_SLUG = "zack-d-films-blender-cycles-gpu-render"
 
 
 def _load_kaggle_auth() -> tuple[str, dict[str, str]]:
@@ -96,7 +96,7 @@ try:
     run(["python3", "-u", "src/run_pipeline.py", "--mode", "full_pipeline"], cwd=str(REPO), env=env)
 except Exception:
     for crash in Path("/tmp").glob("*.crash.txt"):
-        print(f"=== CRASH LOG: {crash} ===", flush=True)
+        print(f"=== CRASH LOG: {{crash}} ===", flush=True)
         print(crash.read_text(errors="replace")[:3000], flush=True)
     raise
 pipe_elapsed = round(time.time() - t_pipe, 2)
@@ -159,6 +159,10 @@ def wait_and_download(
     out_data = _kaggle_request("GET", out_url, headers)
     out_dir = PROJECT_ROOT / "output" / "kaggle"
     out_dir.mkdir(parents=True, exist_ok=True)
+    log_text = out_data.get("log") or out_data.get("logNullable") or ""
+    if log_text:
+        (out_dir / "kaggle_run.log").write_text(log_text, encoding="utf-8")
+        print(f"[kaggle_runner] Saved kaggle_run.log ({len(log_text)} chars)", flush=True)
 
     for fobj in out_data.get("files", []):
         fname = fobj.get("fileName")
@@ -180,6 +184,7 @@ def push_and_wait(
     style_mode: str = "zack_d_films",
     quality_profile: str = "production",
     slug_name: str = DEFAULT_SLUG,
+    machine_shape: str = "",
     poll_timeout_sec: int = 1200,
 ) -> Path:
     """Push Kaggle GPU script, wait for completion, and download outputs to output/kaggle/."""
@@ -187,9 +192,8 @@ def push_and_wait(
     full_slug = f"{user}/{slug_name}"
     script_text = _build_kaggle_script(topic, duration, style_mode, quality_profile)
 
-    payload = {
+    payload: dict[str, Any] = {
         "slug": full_slug,
-        "newTitle": "Zack D Films Blender Cycles GPU Render",
         "language": "python",
         "kernelType": "script",
         "isPrivate": True,
@@ -201,8 +205,15 @@ def push_and_wait(
         "kernelDataSources": [],
         "text": script_text,
     }
+    if machine_shape:
+        payload["machineShape"] = machine_shape
     print(f"[kaggle_runner] Pushing GPU kernel {full_slug}...", flush=True)
-    push_resp = _kaggle_request("POST", "https://www.kaggle.com/api/v1/kernels/push", headers, payload)
+    try:
+        push_resp = _kaggle_request("POST", "https://www.kaggle.com/api/v1/kernels/push", headers, payload)
+    except RuntimeError:
+        # First-time creation requires newTitle
+        payload["newTitle"] = slug_name.replace("-", " ").title()
+        push_resp = _kaggle_request("POST", "https://www.kaggle.com/api/v1/kernels/push", headers, payload)
     print(f"[kaggle_runner] Push response: {push_resp}", flush=True)
 
     actual_slug = (push_resp.get("ref") or full_slug).rstrip("/").split("/")[-1]
@@ -215,6 +226,8 @@ def main() -> None:
     parser.add_argument("--duration", type=int, default=10)
     parser.add_argument("--style-mode", default="zack_d_films")
     parser.add_argument("--quality-profile", default="production")
+    parser.add_argument("--slug", default=DEFAULT_SLUG)
+    parser.add_argument("--machine-shape", default="", help="Optional Kaggle GPU shape, e.g. NvidiaTeslaP100 or NvidiaTeslaT4")
     parser.add_argument("--watch-only", default="", help="Watch an already-running Kaggle kernel slug")
     args = parser.parse_args()
 
@@ -227,6 +240,8 @@ def main() -> None:
             duration=args.duration,
             style_mode=args.style_mode,
             quality_profile=args.quality_profile,
+            slug_name=args.slug,
+            machine_shape=args.machine_shape,
         )
     print(f"[kaggle_runner] Outputs saved in {out_dir}")
 
