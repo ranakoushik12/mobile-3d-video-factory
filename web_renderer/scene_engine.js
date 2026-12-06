@@ -58,8 +58,8 @@ holoCore.position.set(0, 0.45, 0);
 holoGroup.add(holoCore);
 
 // Glassmorphic 3D Telemetry Screen
-const telemetryScreen = makeTelemetryScreen(3.1, 1.75);
-telemetryScreen.position.set(0, 2.15, -1.8);
+const telemetryScreen = makeTelemetryScreen(2.7, 1.52);
+telemetryScreen.position.set(0, 1.92, -2.2);
 scene.add(telemetryScreen);
 
 const panelCache = new Map();
@@ -139,20 +139,20 @@ function placeCamera(shot, local) {
       look = [0, 0.1, 0.2];
       break;
     case 'dsp_closeup':
-      p = [lerp(1.4, -0.8, k), lerp(0.4, 0.1, k), lerp(3.4, 2.7, k)];
-      look = [0, -0.55, 1.1];
+      p = [lerp(2.0, -1.1, k), lerp(0.95, 0.55, k), lerp(4.2, 3.3, k)];
+      look = [0, -0.35, 0.85];
       break;
     case 'wave_dual':
-      p = [lerp(1.9, -1.4, k), 0.95, 4.1];
+      p = [lerp(1.9, -1.4, k), 0.95, 4.4];
       look = [0, 0.2, 0.2];
       break;
     case 'collision_track':
-      p = [0, lerp(1.2, 0.55, k), lerp(4.8, 3.4, k)];
-      look = [0, 0.15, 0.1];
+      p = [0, lerp(1.2, 0.65, k), lerp(5.0, 3.8, k)];
+      look = [0, 0.25, 0.0];
       break;
     case 'flatline_macro':
-      p = [lerp(-0.5, 0.5, k), 0.35, lerp(3.6, 2.9, k)];
-      look = [0, 0.25, -0.4];
+      p = [lerp(-0.6, 0.6, k), 0.75, lerp(4.6, 3.9, k)];
+      look = [0, 0.4, -0.5];
       break;
     case 'hero_pullback':
     default:
@@ -198,16 +198,16 @@ function updateLab(shot, local, t) {
       const bC = cyanBars[i];
       const bS = sumBars[i];
 
-      const amp = 0.72 * (1 - cancelAmt * 0.35);
-      bA.scale.y = Math.max(0.06, Math.abs(vA) * amp * 1.4);
-      bA.position.y = 0.25 + vA * amp * 0.35;
+      const amp = 0.72 * (1 - cancelAmt * 0.92);
+      bA.scale.y = Math.max(0.03, Math.abs(vA) * amp * 1.4);
+      bA.position.y = 0.15 + vA * amp * 0.35;
 
       bC.visible = showCyan;
       const vC = -vA;
-      bC.scale.y = Math.max(0.06, Math.abs(vC) * amp * 1.4);
-      bC.position.y = 0.25 + vC * amp * 0.35;
-      bC.position.z = lerp(0.55, 0.0, cancelAmt);
-      bA.position.z = lerp(-0.55, 0.0, cancelAmt);
+      bC.scale.y = Math.max(0.03, Math.abs(vC) * amp * 1.4);
+      bC.position.y = 0.15 + vC * amp * 0.35;
+      bC.position.z = lerp(0.55, 0.06, cancelAmt);
+      bA.position.z = lerp(-0.55, -0.06, cancelAmt);
 
       bS.visible = showCyan;
       const net = showCyan ? (1 - cancelAmt) * 0.55 : 0.0;

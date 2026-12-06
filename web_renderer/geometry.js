@@ -277,10 +277,17 @@ export function makeDspChip() {
 
   const core = new THREE.Mesh(
     new THREE.BoxGeometry(0.75, 0.22, 0.75),
-    mat(PALETTE.cyan, { emissive: PALETTE.cyan, emissiveIntensity: 1.4, roughness: 0.2 }),
+    mat(0x0b2538, { emissive: PALETTE.cyan, emissiveIntensity: 0.45, roughness: 0.2, metalness: 0.85 }),
   );
   core.position.y = 0.04;
   g.add(core);
+
+  const ring = new THREE.Mesh(
+    new THREE.BoxGeometry(0.52, 0.24, 0.52),
+    mat(PALETTE.cyan, { emissive: PALETTE.cyan, emissiveIntensity: 1.1, roughness: 0.2 }),
+  );
+  ring.position.y = 0.04;
+  g.add(ring);
 
   const pinMat = mat(PALETTE.amber, { metalness: 0.9, roughness: 0.2, emissive: PALETTE.amber, emissiveIntensity: 0.5 });
   for (let i = -2; i <= 2; i++) {
