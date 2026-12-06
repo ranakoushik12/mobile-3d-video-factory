@@ -208,12 +208,12 @@ def push_and_wait(
     if machine_shape:
         payload["machineShape"] = machine_shape
     print(f"[kaggle_runner] Pushing GPU kernel {full_slug}...", flush=True)
-    try:
-        push_resp = _kaggle_request("POST", "https://www.kaggle.com/api/v1/kernels/push", headers, payload)
-    except RuntimeError:
-        # First-time creation requires newTitle
+    push_resp = _kaggle_request("POST", "https://www.kaggle.com/api/v1/kernels/push", headers, payload)
+    if push_resp.get("hasError") and "title" in str(push_resp.get("error", "")).lower():
         payload["newTitle"] = slug_name.replace("-", " ").title()
         push_resp = _kaggle_request("POST", "https://www.kaggle.com/api/v1/kernels/push", headers, payload)
+    if push_resp.get("hasError"):
+        raise RuntimeError(f"Kaggle push failed: {push_resp}")
     print(f"[kaggle_runner] Push response: {push_resp}", flush=True)
 
     actual_slug = (push_resp.get("ref") or full_slug).rstrip("/").split("/")[-1]
