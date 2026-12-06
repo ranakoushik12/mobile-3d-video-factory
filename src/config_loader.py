@@ -12,6 +12,8 @@ DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "video_settings.json"
 
 VALID_ASPECT_RATIOS = {"9:16", "16:9", "1:1"}
 VALID_QUALITY_PRESETS = {"fast", "medium", "high"}
+VALID_QUALITY_PROFILES = {"preview", "production"}
+VALID_STYLE_MODES = {"non_character", "zack_d_films"}
 VALID_TTS_ENGINES = {"piper"}
 VALID_BLENDER_ENGINES = {"THREEJS_WEBGL", "CYCLES", "BLENDER_EEVEE_NEXT", "BLENDER_WORKBENCH"}
 VALID_OUTPUT_FORMATS = {"mp4"}
@@ -75,10 +77,42 @@ def load_config(
     if env_voice and env_voice != "from_config":
         data["tts_voice"] = env_voice
 
+    env_style = os.environ.get("STYLE_MODE", "").strip()
+    if env_style and env_style != "from_config":
+        data["style_mode"] = env_style
+
+    env_profile = os.environ.get("QUALITY_PROFILE", "").strip()
+    if env_profile and env_profile != "from_config":
+        data["quality_profile"] = env_profile
+
     if overrides:
         for k, v in overrides.items():
             if v is not None:
                 data[k] = v
+
+    # Validate style_mode & quality_profile (supports dual-setup workflow)
+    style_mode = data.get("style_mode", "zack_d_films")
+    if style_mode not in VALID_STYLE_MODES:
+        raise ConfigError(f"'style_mode' must be one of {sorted(VALID_STYLE_MODES)}, got {style_mode!r}.")
+    data["style_mode"] = style_mode
+
+    quality_profile = data.get("quality_profile", "production")
+    if quality_profile not in VALID_QUALITY_PROFILES:
+        raise ConfigError(f"'quality_profile' must be one of {sorted(VALID_QUALITY_PROFILES)}, got {quality_profile!r}.")
+    data["quality_profile"] = quality_profile
+
+    profiles = data.get("quality_profiles", {})
+    if isinstance(profiles, dict) and quality_profile in profiles:
+        prof = profiles[quality_profile]
+        if "width" in prof and "height" in prof:
+            data["resolution"] = {"width": int(prof["width"]), "height": int(prof["height"])}
+        if "fps" in prof:
+            data["fps"] = int(prof["fps"])
+
+    if style_mode == "non_character":
+        data["blender_engine"] = "THREEJS_WEBGL"
+    elif data.get("blender_engine") == "THREEJS_WEBGL":
+        data["blender_engine"] = "CYCLES"
 
     # Validate required fields
     topic = data.get("video_topic")
@@ -130,11 +164,12 @@ def load_config(
         "enabled": bool(subtitles.get("enabled", True)),
         "burn_in": bool(subtitles.get("burn_in", True)),
         "export_srt": bool(subtitles.get("export_srt", True)),
-        "font_size": _validate_positive_int(subtitles.get("font_size", 42), "subtitles.font_size", 16, 120),
+        "highlight_active_word": bool(subtitles.get("highlight_active_word", True)),
+        "font_size": _validate_positive_int(subtitles.get("font_size", 58), "subtitles.font_size", 16, 140),
         "primary_color": str(subtitles.get("primary_color", "#FFFFFF")),
         "highlight_color": str(subtitles.get("highlight_color", "#FFD400")),
-        "outline_width": _validate_positive_int(subtitles.get("outline_width", 3), "subtitles.outline_width", 0, 10),
-        "margin_bottom": _validate_positive_int(subtitles.get("margin_bottom", 220), "subtitles.margin_bottom", 20, 800),
+        "outline_width": _validate_positive_int(subtitles.get("outline_width", 4), "subtitles.outline_width", 0, 10),
+        "margin_bottom": _validate_positive_int(subtitles.get("margin_bottom", 360), "subtitles.margin_bottom", 20, 900),
     }
 
     quality = data.get("rendering_quality", "fast")

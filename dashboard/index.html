@@ -118,20 +118,25 @@
 
     <div class="card">
       <h2>2. New Video Topic & Settings</h2>
+      <label for="styleMode">Setup Style</label>
+      <select id="styleMode">
+        <option value="zack_d_films" selected>2. Zack D Films Style (Rigged 3D Human + Full Environments)</option>
+        <option value="non_character">1. Non-Character Style (Obsidian Lab Three.js)</option>
+      </select>
+
       <label for="topic">Video Topic</label>
-      <input id="topic" value="Why You Can't Tickle Yourself" />
+      <input id="topic" value="Why Your Ears Pop On An Airplane" />
 
       <div class="row">
         <div>
           <label for="duration">Duration (seconds)</label>
-          <input id="duration" type="number" min="5" max="120" value="12" />
+          <input id="duration" type="number" min="5" max="120" value="10" />
         </div>
         <div>
-          <label for="quality">Render Quality</label>
-          <select id="quality">
-            <option value="fast" selected>fast (CPU friendly)</option>
-            <option value="medium">medium</option>
-            <option value="high">high</option>
+          <label for="qualityProfile">Quality Profile</label>
+          <select id="qualityProfile">
+            <option value="preview" selected>preview (540x960 fast)</option>
+            <option value="production">production (1080x1920)</option>
           </select>
         </div>
       </div>
@@ -225,9 +230,11 @@
           body: JSON.stringify({
             ref: "main",
             inputs: {
+              style_mode: document.getElementById("styleMode").value,
+              quality_profile: document.getElementById("qualityProfile").value,
               video_topic: document.getElementById("topic").value.trim(),
               video_duration_sec: document.getElementById("duration").value.trim(),
-              rendering_quality: document.getElementById("quality").value,
+              rendering_quality: "high",
               tts_voice: document.getElementById("voice").value,
               mode
             }
@@ -275,24 +282,28 @@
     }
 
     function copyConfigJson() {
+      const styleMode = document.getElementById("styleMode").value;
+      const qualityProfile = document.getElementById("qualityProfile").value;
       const cfg = {
         video_topic: document.getElementById("topic").value.trim(),
-        video_duration_sec: Number(document.getElementById("duration").value || 12),
+        video_duration_sec: Number(document.getElementById("duration").value || 10),
+        style_mode: styleMode,
+        quality_profile: qualityProfile,
         target_audience: "Curious general audience and short-form science viewers",
         aspect_ratio: "9:16",
-        resolution: { width: 720, height: 1280 },
-        fps: 24,
+        resolution: qualityProfile === "production" ? { width: 1080, height: 1920 } : { width: 540, height: 960 },
+        fps: qualityProfile === "production" ? 30 : 24,
         tts_engine: "piper",
         tts_voice: document.getElementById("voice").value,
         speech_speed: 1.05,
-        pause_between_sentences_ms: 180,
+        pause_between_sentences_ms: 160,
         subtitles: {
-          enabled: true, burn_in: true, export_srt: true,
-          font_size: 42, primary_color: "#FFFFFF", highlight_color: "#FFD400",
-          outline_width: 3, margin_bottom: 220
+          enabled: true, burn_in: true, export_srt: true, highlight_active_word: true,
+          font_size: 58, primary_color: "#FFFFFF", highlight_color: "#FFD400",
+          outline_width: 4, margin_bottom: 360
         },
-        rendering_quality: document.getElementById("quality").value,
-        blender_engine: "THREEJS_WEBGL",
+        rendering_quality: "high",
+        blender_engine: styleMode === "non_character" ? "THREEJS_WEBGL" : "CYCLES",
         number_of_scenes: "auto",
         output_format: "mp4"
       };

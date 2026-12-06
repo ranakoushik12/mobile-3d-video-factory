@@ -1,29 +1,48 @@
 {
-  "video_topic": "How Noise Cancelling Headphones Work",
-  "video_duration_sec": 14,
+  "video_topic": "Why Your Ears Pop On An Airplane",
+  "video_duration_sec": 10,
+  "style_mode": "zack_d_films",
+  "quality_profile": "production",
   "target_audience": "Curious general audience and short-form science viewers",
   "aspect_ratio": "9:16",
   "resolution": {
-    "width": 720,
-    "height": 1280
+    "width": 1080,
+    "height": 1920
   },
-  "fps": 24,
+  "fps": 30,
+  "quality_profiles": {
+    "preview": {
+      "width": 540,
+      "height": 960,
+      "fps": 24,
+      "cycles_samples": 16,
+      "use_compositor": false
+    },
+    "production": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "cycles_samples": 48,
+      "use_compositor": true
+    }
+  },
   "tts_engine": "piper",
   "tts_voice": "en_US-joe-medium",
   "speech_speed": 1.05,
-  "pause_between_sentences_ms": 180,
+  "pause_between_sentences_ms": 160,
   "subtitles": {
     "enabled": true,
     "burn_in": true,
     "export_srt": true,
-    "font_size": 46,
+    "highlight_active_word": true,
+    "font_size": 58,
     "primary_color": "#FFFFFF",
-    "highlight_color": "#FFFFFF",
-    "outline_width": 3,
-    "margin_bottom": 280
+    "highlight_color": "#FFD400",
+    "outline_width": 4,
+    "margin_bottom": 360
   },
-  "rendering_quality": "fast",
-  "blender_engine": "THREEJS_WEBGL",
+  "rendering_quality": "high",
+  "blender_engine": "CYCLES",
   "number_of_scenes": "auto",
   "output_format": "mp4"
 }

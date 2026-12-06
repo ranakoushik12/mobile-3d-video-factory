@@ -25,8 +25,12 @@ flowchart LR
 3. Tap the **Actions** tab near the top (if the screen is narrow, tap the **⋯** or menu icon to see **Actions**).
 4. Tap **Render 3D Video Factory** in the workflow list.
 5. Tap the **Run workflow** button on the right.
-6. Type your topic in the **Video topic** box (for example: `Why Do We Get Goosebumps`).
-7. Leave everything else as default (or choose `10` or `30` seconds), then tap the green **Run workflow** button.
+6. Choose your **Style Mode**:
+   - **`zack_d_films`**: Character Explainer Style (rigged 3D human + full 3D environments in Blender Cycles).
+   - **`non_character`**: Non-Character Style (Obsidian Lab mechanisms/waves in Three.js WebGL).
+7. Choose **Quality Profile** (`preview` for fast 540x960 mobile checks, or `production` for full 1080x1920).
+8. Type your topic in the **Video topic** box (for example: `Why Your Ears Pop On An Airplane`).
+9. Leave everything else as default, then tap the green **Run workflow** button.
 
 ---
 

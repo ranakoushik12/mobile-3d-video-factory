@@ -10,6 +10,15 @@ Generate complete, voice-synchronized 3D explainer Shorts (`9:16` MP4 with burne
 - **Quality Verification:** Automated `ffprobe` & audio-level checks (`src/quality_check.py`)
 - **Mobile Cloud Runner:** GitHub Actions CPU workflow (`.github/workflows/render.yml`) + mobile controller UI (`dashboard/index.html`)
 
+## Two Selectable Video Setups (`style_mode`)
+
+1. **`non_character` (Non-Character Style — Obsidian Kinetic Lab):**
+   - Generates scripts without human characters and renders via `web_renderer/` (`THREEJS_WEBGL`) with sculpted devices, colliding 3D waves, and glassmorphic telemetry HUDs.
+2. **`zack_d_films` (Character Explainer Style — Blender Cycles + Rigged Human + Full Environments):**
+   - Builds and reuses `assets/characters/hero_character.blend` (`blender/character_rig.py` — sculpted face, expressive eyes, eyelids, eyebrows, 5-finger hands, layered clothes, skeletal rig, and facial shape keys).
+   - Generates story-matched 3D environments (`blender/environments.py` — `airplane_cabin`, `modern_room`, `anatomical_interior`, `space_cosmos`, `historical_courtyard`) with DOF, Cycles lighting, and Compositor glare.
+   - Supports **`preview`** (`540x960`, `24 fps`, `16` samples) and **`production`** (`1080x1920`, `30 fps`, `48` samples) profiles, plus **`src/kaggle_runner.py`** for Cycles GPU (`CUDA`/`OptiX`) rendering on Kaggle.
+
 ## Project Structure
 
 ```text

@@ -16,9 +16,11 @@ assets/voices/*.onnx.json
 assets/voices/MODEL_CARD
 assets/models/*.glb
 assets/models/*.gltf
+assets/characters/*.blend
 output/scenes/
 output/frames/
 output/clips/
+output/kaggle/
 output/verified_run*/
 output/*.png
 output/*.wav

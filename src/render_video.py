@@ -138,6 +138,8 @@ def _render_via_blender(
     fps: int,
     quality: str,
     engine: str,
+    samples: int = 32,
+    use_compositor: bool = False,
 ) -> list[Path]:
     blender_bin = find_blender_executable()
     clips: list[Path] = []
@@ -154,7 +156,7 @@ def _render_via_blender(
 
         print(
             f"[render_video] Rendering scene {idx} ({scene['frame_count']} frames, "
-            f"{width}x{height}, {engine}/{quality})...",
+            f"{width}x{height}, {engine}/{samples}spp, compositor={use_compositor})...",
             flush=True,
         )
         cmd = [
@@ -177,7 +179,11 @@ def _render_via_blender(
             str(height),
             "--fps",
             str(fps),
+            "--samples",
+            str(samples),
         ]
+        if use_compositor:
+            cmd.append("--compositor")
 
         tail_lines: list[str] = []
         proc = subprocess.Popen(
@@ -227,10 +233,14 @@ def render_all_scenes(cfg: dict[str, Any] | None = None) -> list[Path]:
     fps = int(cfg["fps"])
     quality = cfg["rendering_quality"]
     engine = cfg["blender_engine"]
+    profile_name = cfg.get("quality_profile", "production")
+    profile = cfg.get("quality_profiles", {}).get(profile_name, {})
+    samples = int(profile.get("cycles_samples", 48 if profile_name == "production" else 16))
+    use_compositor = bool(profile.get("use_compositor", profile_name == "production"))
 
     if engine == "THREEJS_WEBGL":
         return _render_via_threejs_webgl(timings, width, height, fps)
-    return _render_via_blender(timings, width, height, fps, quality, engine)
+    return _render_via_blender(timings, width, height, fps, quality, engine, samples, use_compositor)
 
 
 def main() -> None:

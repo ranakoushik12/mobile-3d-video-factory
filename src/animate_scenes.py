@@ -18,6 +18,10 @@ def animate_scenes(cfg: dict[str, Any] | None = None) -> list[Path]:
     if not OUTPUT_SCENE_TIMINGS.exists():
         raise FileNotFoundError("Missing output/scene_timings.json. Run synchronize_audio.py first.")
 
+    if cfg.get("style_mode") == "non_character" or cfg.get("blender_engine") == "THREEJS_WEBGL":
+        print("[animate_scenes] non_character / THREEJS_WEBGL mode — animations driven by WebGL timeline.", flush=True)
+        return []
+
     blender_bin = find_blender_executable()
     timings = json.loads(OUTPUT_SCENE_TIMINGS.read_text(encoding="utf-8"))
     animated: list[Path] = []

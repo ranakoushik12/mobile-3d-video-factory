@@ -64,6 +64,18 @@ VISUAL_PRESETS = {
         "character": "3D sculpted over-ear headphones, outer microphone array, glowing DSP chip, and colliding amber/cyan sound waves in an obsidian lab.",
         "sfx": "Soft low ambient hum that fades sharply into crisp acoustic silence on wave cancellation.",
     },
+    "airplane": {
+        "preset": "airplane_cabin",
+        "accent_color": "#00D4FF",
+        "character": "Original rigged stylized human passenger inside a detailed 3D airplane cabin interacting with headphones and reacting to ear pressure.",
+        "sfx": "Soft jet cabin ambience, tray click, and clean ear-pop pressure release.",
+    },
+    "history": {
+        "preset": "historical_courtyard",
+        "accent_color": "#FFB020",
+        "character": "Original rigged stylized human narrator inside a detailed stone courtyard colonnade.",
+        "sfx": "Warm courtyard wind ambience and crisp transition chime.",
+    },
 }
 
 CAMERA_MOVES = [
@@ -77,11 +89,15 @@ CAMERA_MOVES = [
 
 def _classify_topic_domain(text: str) -> str:
     lower = text.lower()
+    if any(k in lower for k in ("airplane", "plane", "cabin", "flight", "altitude", "ear pop", "ears pop")):
+        return "airplane"
     if any(k in lower for k in ("headphone", "noise", "sound", "audio", "wave", "speaker", "echo", "acoustic", "decibel")):
         return "acoustic"
     if any(k in lower for k in ("password", "timing", "delay", "hacker", "login", "cyber", "encryption", "server")):
         return "cyber"
-    if any(k in lower for k in ("brain", "tickle", "sleep", "dream", "memory", "nerve", "cerebellum", "pain", "sneeze")):
+    if any(k in lower for k in ("history", "ancient", "roman", "egypt", "medieval", "empire", "castle", "century")):
+        return "history"
+    if any(k in lower for k in ("brain", "tickle", "sleep", "dream", "memory", "nerve", "cerebellum", "pain", "sneeze", "ear")):
         return "brain"
     if any(k in lower for k in ("heart", "blood", "lung", "breath", "stomach", "bone", "muscle", "body", "eye")):
         return "heart"
@@ -118,9 +134,11 @@ def _build_scene_list(
     research: dict[str, Any],
     target_duration: int,
     requested_scenes: int | str,
+    style_mode: str = "zack_d_films",
 ) -> dict[str, Any]:
     """Deterministically craft an engaging, factual, 1-to-1 scene-mapped script."""
     domain = _classify_topic_domain(topic + " " + research.get("summary", ""))
+    is_non_char = (style_mode == "non_character")
 
     if isinstance(requested_scenes, int):
         scene_count = requested_scenes
@@ -137,8 +155,10 @@ def _build_scene_list(
     raw_facts = [f for f in research.get("facts", []) if len(f.split()) >= 6]
     clean_topic = topic.rstrip("?!. ")
 
-    # Craft Beat 1: MYTH / INTAKE (challenges the common assumption cleanly)
-    if domain == "acoustic" and ("headphone" in clean_topic.lower() or "noise" in clean_topic.lower()):
+    # Craft Beat 1: MYTH / INTAKE
+    if domain == "airplane":
+        hook = "When your plane climbs higher, air pressure inside the cabin drops fast."
+    elif domain == "acoustic" and ("headphone" in clean_topic.lower() or "noise" in clean_topic.lower()):
         hook = "Most people think noise cancelling headphones block sound with thick foam, but they do not."
     elif domain == "cyber" and ("password" in clean_topic.lower() or "delay" in clean_topic.lower()):
         hook = "You assume a wrong password fails instantly, yet some servers leak clues one letter at a time."
@@ -157,7 +177,11 @@ def _build_scene_list(
     max_words_per_sentence = 15 if target_duration <= 14 else 18
     needed_body = max(1, scene_count - 2)
 
-    if domain == "acoustic" and ("headphone" in clean_topic.lower() or "noise" in clean_topic.lower()):
+    if domain == "airplane":
+        body_sentences.append(
+            "Trapped air behind your eardrum pushes outward until the membrane stretches tight."
+        )
+    elif domain == "acoustic" and ("headphone" in clean_topic.lower() or "noise" in clean_topic.lower()):
         body_sentences.append(
             "Tiny microphones sample outside noise, and a processor builds the exact mirror-opposite sound wave."
         )
@@ -203,7 +227,9 @@ def _build_scene_list(
             )
 
     # Craft Beat 3: PROOF / RESOLUTION
-    if domain == "acoustic":
+    if domain == "airplane":
+        ending = "When you yawn or swallow, a tiny tube opens and equalizes the pressure with a pop!"
+    elif domain == "acoustic":
         ending = "When those two opposite waves collide inside your ear cup, they cancel each other into silence!"
     elif domain == "cyber":
         ending = "By timing each response, an attacker reads those millisecond clues to recover the whole password!"
@@ -238,35 +264,63 @@ def _build_scene_list(
             VISUAL_PRESETS[domain],
         ]
 
+    # Map each scene to story-appropriate 3D environments, character actions, and camera moves
+    def _env_for_scene(idx: int) -> tuple[str, str, str]:
+        if is_non_char:
+            return ("modern_room", "none", CAMERA_MOVES[idx % len(CAMERA_MOVES)])
+        if domain == "airplane":
+            if idx == 0:
+                return ("airplane_cabin", "seated_cabin_reach", "establishing_push")
+            if idx == len(sentences) - 1:
+                return ("airplane_cabin", "expression_ear_react", "closeup_reaction")
+            return ("anatomical_interior", "anatomical_cutaway", "cutaway_push")
+        if domain == "space":
+            return ("space_cosmos", "none", CAMERA_MOVES[idx % len(CAMERA_MOVES)])
+        if domain == "history":
+            return ("historical_courtyard", "standing_explain", CAMERA_MOVES[idx % len(CAMERA_MOVES)])
+        if domain in ("brain", "heart") and idx > 0 and idx < len(sentences) - 1:
+            return ("anatomical_interior", "anatomical_cutaway", "cutaway_push")
+        return ("modern_room", "standing_explain", CAMERA_MOVES[idx % len(CAMERA_MOVES)])
+
     scenes: list[dict[str, Any]] = []
     for idx, sentence in enumerate(sentences):
         visual = preset_rotation[idx % len(preset_rotation)]
-        cam = CAMERA_MOVES[idx % len(CAMERA_MOVES)]
+        env_name, char_action, cam = _env_for_scene(idx)
         role = "Opening Hook" if idx == 0 else ("Ending Reveal" if idx == len(sentences) - 1 else f"Mechanism Step {idx}")
 
-        if idx == 0:
-            anim = "Obsidian Lab wide reveal with kinetic rim sweep and live telemetry HUD."
-            vis_desc = f"Obsidian & Electric Cyan/Amber 3D Lab featuring {visual['character'].lower()}"
-            prop_label = "+85 dB NOISE" if domain == "acoustic" else "TRY THIS"
-        elif idx == len(sentences) - 1:
-            anim = "Waves/signals converge to zero as holographic telemetry ring locks onto peak reveal."
-            vis_desc = f"Obsidian Lab macro reveal featuring {visual['character'].lower()}"
-            prop_label = "0 dB CANCELLED" if domain == "acoustic" else ("SIGNAL BLOCKED" if domain == "brain" else "REVEAL")
+        if is_non_char:
+            char_desc = "Non-character mechanism visualization (3D devices, waves, telemetry panels)."
+        elif env_name == "anatomical_interior":
+            char_desc = "Anatomical 3D interior cutaway with translucent membrane, neural paths, and pressure particles."
         else:
-            anim = "Glowing DSP/core components pulse as amber and cyan signals travel into collision."
-            vis_desc = f"Obsidian Lab cutaway showing {visual['character'].lower()}"
-            prop_label = "ANTI-WAVE -85 dB" if domain == "acoustic" else ("CEREBELLUM" if domain == "brain" else f"STEP {idx}")
+            char_desc = "Original rigged stylized human hero (sculpted face, expressive eyes, 5-finger hands, casual jacket & jeans)."
+
+        if idx == 0:
+            anim = f"Character enters {env_name} action ({char_action}) with kinetic camera push."
+            vis_desc = f"Detailed 3D {env_name.replace('_', ' ')} environment with volumetric-style lighting and depth of field."
+            prop_label = "CABIN DROP" if domain == "airplane" else ("+85 dB NOISE" if domain == "acoustic" else "INTAKE")
+        elif idx == len(sentences) - 1:
+            anim = f"Close-up reaction ({char_action}) with facial shape-key expression and prop interaction."
+            vis_desc = f"Close-up 3D {env_name.replace('_', ' ')} reveal with natural blinking and brow/jaw expression."
+            prop_label = "EQUALIZED" if domain == "airplane" else ("0 dB CANCELLED" if domain == "acoustic" else "PROOF")
+        else:
+            anim = f"Focused scientific demonstration ({char_action}) synchronized to narration."
+            vis_desc = f"Detailed 3D {env_name.replace('_', ' ')} cross-section showing internal physical forces."
+            prop_label = "PRESSURE" if domain == "airplane" else ("ANTI-WAVE -85 dB" if domain == "acoustic" else f"STEP {idx}")
 
         scenes.append(
             {
                 "scene_number": idx + 1,
                 "role": role,
                 "narration": sentence,
+                "style_mode": style_mode,
+                "environment": env_name,
+                "character_action": char_action,
                 "visual_preset": visual["preset"],
                 "accent_color": visual["accent_color"],
                 "visual_description": vis_desc,
                 "camera_movement": cam,
-                "character_description": visual["character"],
+                "character_description": char_desc,
                 "animation_instructions": anim,
                 "sound_effect": visual["sfx"],
                 "prop_label": prop_label,
@@ -407,7 +461,11 @@ def generate_script(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     )
     if script_data is None:
         script_data = _build_scene_list(
-            cfg["video_topic"], research, cfg["video_duration_sec"], num_scenes
+            cfg["video_topic"],
+            research,
+            cfg["video_duration_sec"],
+            num_scenes,
+            style_mode=cfg.get("style_mode", "zack_d_films"),
         )
 
     script_data["sources"] = research.get("sources", [])

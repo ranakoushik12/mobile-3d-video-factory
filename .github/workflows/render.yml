@@ -3,6 +3,24 @@ name: Render 3D Video Factory
 on:
   workflow_dispatch:
     inputs:
+      style_mode:
+        description: "1) Choose Setup Style (zack_d_films = Character + 3D Environments, non_character = Obsidian Lab Three.js)"
+        required: false
+        default: "from_config"
+        type: choice
+        options:
+          - from_config
+          - zack_d_films
+          - non_character
+      quality_profile:
+        description: "Quality profile (preview = fast 540x960, production = 1080x1920)"
+        required: false
+        default: "preview"
+        type: choice
+        options:
+          - preview
+          - production
+          - from_config
       video_topic:
         description: "Video topic (leave blank to use config/video_settings.json)"
         required: false
@@ -132,6 +150,8 @@ jobs:
           PYTHONPATH: "."
           PYTHONUNBUFFERED: "1"
           ORT_LOG_SEVERITY_LEVEL: "3"
+          STYLE_MODE: ${{ inputs.style_mode }}
+          QUALITY_PROFILE: ${{ inputs.quality_profile }}
           VIDEO_TOPIC: ${{ inputs.video_topic }}
           VIDEO_DURATION_SEC: ${{ inputs.video_duration_sec }}
           RENDERING_QUALITY: ${{ inputs.rendering_quality }}

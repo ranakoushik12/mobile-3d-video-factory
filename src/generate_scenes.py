@@ -1,4 +1,4 @@
-"""Generates original 3D .blend scenes via Blender Python."""
+"""Generates original 3D .blend scenes via Blender Python (and reusable character rig)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from src.assets_manager import PROPS_DIR, ensure_human_models, generate_prop_card_texture
 from src.config_loader import PROJECT_ROOT, load_config
 from src.generate_script import OUTPUT_SCRIPT_JSON
 
@@ -26,7 +25,7 @@ def find_blender_executable() -> str:
     if found:
         return found
     raise FileNotFoundError(
-        "Blender executable not found. Set BLENDER_PATH or run inside GitHub Actions where Blender is installed."
+        "Blender executable not found. Set BLENDER_PATH or run inside Kaggle GPU / GitHub Actions where Blender is installed."
     )
 
 
@@ -36,29 +35,21 @@ def generate_scenes(cfg: dict[str, Any] | None = None) -> list[Path]:
     if not OUTPUT_SCRIPT_JSON.exists():
         raise FileNotFoundError("Missing output/script_data.json. Run generate_script.py first.")
 
+    if cfg.get("style_mode") == "non_character" or cfg.get("blender_engine") == "THREEJS_WEBGL":
+        SCENES_DIR.mkdir(parents=True, exist_ok=True)
+        print("[generate_scenes] non_character / THREEJS_WEBGL mode — skipping .blend build.", flush=True)
+        return []
+
     blender_bin = find_blender_executable()
     script_data = json.loads(OUTPUT_SCRIPT_JSON.read_text(encoding="utf-8"))
     SCENES_DIR.mkdir(parents=True, exist_ok=True)
 
-    models = ensure_human_models()
-    lead_glb = str(models.get("Michelle.glb") or next(iter(models.values())))
-
     generated: list[Path] = []
     for scene in script_data["scenes"]:
         idx = int(scene["scene_number"])
-        prop_tex = generate_prop_card_texture(
-            scene.get("prop_label") or scene.get("label_3d") or f"STEP {idx}",
-            PROPS_DIR / f"prop_{idx:02d}.png",
-            accent_hex=scene.get("accent_color", "#D7263D"),
-        )
-        enriched_scene = {
-            **scene,
-            "human_glb_path": lead_glb,
-            "prop_texture_path": str(prop_tex),
-        }
         spec_path = SCENES_DIR / f"scene_{idx:02d}_spec.json"
         blend_path = SCENES_DIR / f"scene_{idx:02d}.blend"
-        spec_path.write_text(json.dumps(enriched_scene, indent=2), encoding="utf-8")
+        spec_path.write_text(json.dumps(scene, indent=2), encoding="utf-8")
 
         cmd = [
             blender_bin,

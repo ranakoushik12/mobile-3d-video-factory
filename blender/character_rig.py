@@ -1,0 +1,548 @@
+"""Reusable original stylized 3D human character builder & armature rig for Blender 4.2+.
+
+Creates assets/characters/hero_character.blend with:
+- Sculpted facial geometry (brow, nose, cheekbones, jaw, lips, ears, hair)
+- Multi-part expressive glossy eyes (sclera, procedural iris, pupil, eyelids, brows)
+- Anatomically coherent proportions (1.74m) and 5-finger articulated hands
+- Layered clothing (t-shirt, collared open jacket, belt + buckle, jeans, sneakers)
+- Procedural PBR materials (skin subsurface scattering, fabric bump, cornea coat)
+- Full HeroRig armature (spine, head, arms, 10 finger bones, legs)
+- Facial shape keys (blink, smile, surprised, frown, brow_raise, jaw_open)
+"""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from typing import Iterable
+
+import bpy
+import bmesh
+from mathutils import Vector
+
+
+def _pbr_material(
+    name: str,
+    base_color: tuple[float, float, float, float],
+    roughness: float = 0.5,
+    metallic: float = 0.0,
+    subsurface: float = 0.0,
+    coat: float = 0.0,
+    bump_scale: float = 0.0,
+    bump_strength: float = 0.08,
+) -> bpy.types.Material:
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = base_color
+        bsdf.inputs["Roughness"].default_value = roughness
+        bsdf.inputs["Metallic"].default_value = metallic
+        if subsurface > 0.0 and "Subsurface Weight" in bsdf.inputs:
+            bsdf.inputs["Subsurface Weight"].default_value = subsurface
+            if "Subsurface Scale" in bsdf.inputs:
+                bsdf.inputs["Subsurface Scale"].default_value = 0.015
+        if coat > 0.0 and "Coat Weight" in bsdf.inputs:
+            bsdf.inputs["Coat Weight"].default_value = coat
+            if "Coat Roughness" in bsdf.inputs:
+                bsdf.inputs["Coat Roughness"].default_value = 0.04
+        if bump_scale > 0.0:
+            noise = nt.nodes.new("ShaderNodeTexNoise")
+            noise.inputs["Scale"].default_value = bump_scale
+            noise.inputs["Detail"].default_value = 4.0
+            bump = nt.nodes.new("ShaderNodeBump")
+            bump.inputs["Strength"].default_value = bump_strength
+            bump.inputs["Distance"].default_value = 0.005
+            nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+            nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def _make_iris_material(name: str = "HeroIrisMat") -> bpy.types.Material:
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = (0.14, 0.36, 0.58, 1.0)
+        bsdf.inputs["Roughness"].default_value = 0.05
+        if "Coat Weight" in bsdf.inputs:
+            bsdf.inputs["Coat Weight"].default_value = 1.0
+    return mat
+
+
+def _assign_all_to_bone(obj: bpy.types.Object, armature: bpy.types.Object, bone_name: str) -> None:
+    """Bind every vertex of obj cleanly to a specific bone via deterministic weight group."""
+    vg = obj.vertex_groups.new(name=bone_name)
+    vg.add([v.index for v in obj.data.vertices], 1.0, "REPLACE")
+    obj.parent = armature
+    mod = obj.modifiers.new(name="Armature", type="ARMATURE")
+    mod.object = armature
+
+
+def _assign_z_split_weights(
+    obj: bpy.types.Object,
+    armature: bpy.types.Object,
+    lower_bone: str,
+    upper_bone: str,
+    split_z: float,
+    blend: float = 0.06,
+) -> None:
+    """Smoothly blend vertex weights between two bones across a world-Z hinge."""
+    vg_lo = obj.vertex_groups.new(name=lower_bone)
+    vg_hi = obj.vertex_groups.new(name=upper_bone)
+    for v in obj.data.vertices:
+        wz = (obj.matrix_world @ v.co).z
+        t = max(0.0, min(1.0, (wz - (split_z - blend)) / (2.0 * blend)))
+        if t > 0.0:
+            vg_hi.add([v.index], t, "REPLACE")
+        if 1.0 - t > 0.0:
+            vg_lo.add([v.index], 1.0 - t, "REPLACE")
+    obj.parent = armature
+    mod = obj.modifiers.new(name="Armature", type="ARMATURE")
+    mod.object = armature
+
+
+def _make_smooth_mesh(
+    name: str,
+    prim_fn: object,
+    location: tuple[float, float, float],
+    scale: tuple[float, float, float],
+    mat: bpy.types.Material,
+    rotation: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    subsurf_levels: int = 1,
+    **kwargs: object,
+) -> bpy.types.Object:
+    prim_fn(location=location, **kwargs)
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.scale = scale
+    obj.rotation_euler = rotation
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    if subsurf_levels > 0:
+        sub = obj.modifiers.new(name="Subsurf", type="SUBSURF")
+        sub.levels = subsurf_levels
+        sub.render_levels = subsurf_levels
+        bpy.ops.object.modifier_apply(modifier="Subsurf")
+    bpy.ops.object.shade_smooth()
+    obj.data.materials.append(mat)
+    return obj
+
+
+def _build_sculpted_head(
+    skin_mat: bpy.types.Material,
+    lip_mat: bpy.types.Material,
+    hair_mat: bpy.types.Material,
+    sclera_mat: bpy.types.Material,
+    iris_mat: bpy.types.Material,
+    pupil_mat: bpy.types.Material,
+    armature: bpy.types.Object,
+) -> bpy.types.Object:
+    """Create sculpted head with nose, cheeks, lips, ears, expressive eyes, lids, brows & hair."""
+    head_z = 1.56
+    # Base cranium/jaw mesh sculpted in bmesh
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=24, radius=0.115)
+    for v in bm.verts:
+        # Elongate vertically and taper lower jaw slightly
+        v.co.z *= 1.18
+        v.co.y *= 1.06
+        if v.co.z < -0.02:
+            jaw_t = min(1.0, abs(v.co.z + 0.02) / 0.11)
+            v.co.x *= 1.0 - 0.24 * jaw_t
+            if v.co.y < 0.0:
+                v.co.y *= 1.0 - 0.10 * jaw_t
+        # Subtle eye socket indentation
+        for sx in (-0.042, 0.042):
+            d_eye = math.hypot(v.co.x - sx, v.co.z - 0.015)
+            if v.co.y < -0.06 and d_eye < 0.032:
+                v.co.y += 0.014 * (1.0 - d_eye / 0.032)
+        # Subtle brow ridge
+        if v.co.y < -0.06 and 0.036 < v.co.z < 0.062 and abs(v.co.x) < 0.075:
+            v.co.y -= 0.008
+        # Cheekbone volume
+        if v.co.y < -0.04 and -0.025 < v.co.z < 0.005 and 0.045 < abs(v.co.x) < 0.088:
+            v.co.y -= 0.009
+
+    mesh = bpy.data.meshes.new("HeroHeadMesh")
+    bm.to_mesh(mesh)
+    bm.free()
+
+    head = bpy.data.objects.new("HeroHead", mesh)
+    bpy.context.collection.objects.link(head)
+    head.location = (0.0, 0.0, head_z)
+    head.data.materials.append(skin_mat)
+    for p in head.data.polygons:
+        p.use_smooth = True
+
+    # Add facial Shape Keys for expressive animation
+    basis = head.shape_key_add(name="Basis", from_mix=False)
+    sk_surprised = head.shape_key_add(name="surprised", from_mix=False)
+    sk_smile = head.shape_key_add(name="smile", from_mix=False)
+    sk_frown = head.shape_key_add(name="frown", from_mix=False)
+    sk_jaw_open = head.shape_key_add(name="jaw_open", from_mix=False)
+
+    for i, v in enumerate(head.data.vertices):
+        co = basis.data[i].co
+        # Surprised: brow area lifts, chin drops slightly
+        if co.y < -0.05 and co.z > 0.03:
+            sk_surprised.data[i].co = co + Vector((0.0, -0.003, 0.008))
+        elif co.y < -0.04 and co.z < -0.06:
+            sk_surprised.data[i].co = co + Vector((0.0, 0.004, -0.014))
+        # Smile: cheeks lift up/outward
+        if co.y < -0.04 and -0.05 < co.z < 0.0 and 0.03 < abs(co.x) < 0.085:
+            sk_smile.data[i].co = co + Vector((math.copysign(0.005, co.x), -0.004, 0.007))
+        # Frown: brows pull inward/down
+        if co.y < -0.05 and 0.025 < co.z < 0.065 and abs(co.x) < 0.06:
+            sk_frown.data[i].co = co + Vector((-math.copysign(0.004, co.x), -0.003, -0.007))
+        # Jaw open
+        if co.y < -0.02 and co.z < -0.055:
+            sk_jaw_open.data[i].co = co + Vector((0.0, 0.006, -0.016))
+
+    _assign_all_to_bone(head, armature, "Head")
+
+    # Nose bridge + tip
+    nose = _make_smooth_mesh(
+        "HeroNose",
+        bpy.ops.mesh.primitive_uv_sphere_add,
+        (0.0, -0.118, head_z - 0.004),
+        (0.016, 0.024, 0.022),
+        skin_mat,
+        rotation=(math.radians(14), 0.0, 0.0),
+        segments=16,
+        ring_count=12,
+    )
+    _assign_all_to_bone(nose, armature, "Head")
+
+    # Upper & Lower Lips
+    for l_name, lz, sx, sz in [
+        ("HeroLipUpper", head_z - 0.046, 0.028, 0.009),
+        ("HeroLipLower", head_z - 0.058, 0.024, 0.009),
+    ]:
+        lip = _make_smooth_mesh(
+            l_name,
+            bpy.ops.mesh.primitive_uv_sphere_add,
+            (0.0, -0.106, lz),
+            (sx, 0.015, sz),
+            lip_mat,
+            segments=16,
+            ring_count=10,
+        )
+        _assign_all_to_bone(lip, armature, "Head")
+
+    # Ears
+    for side, sx in [("L", -0.112), ("R", 0.112)]:
+        ear = _make_smooth_mesh(
+            f"HeroEar_{side}",
+            bpy.ops.mesh.primitive_uv_sphere_add,
+            (sx, 0.008, head_z + 0.004),
+            (0.015, 0.024, 0.036),
+            skin_mat,
+            rotation=(0.0, 0.0, math.radians(-12 if side == "L" else 12)),
+            segments=14,
+            ring_count=10,
+        )
+        _assign_all_to_bone(ear, armature, "Head")
+
+    # Multi-part Expressive Eyes (Sclera + Iris + Pupil + Eyelids + Brows)
+    for side, sx in [("L", -0.042), ("R", 0.042)]:
+        eye_loc = (sx, -0.095, head_z + 0.016)
+        sclera = _make_smooth_mesh(
+            f"HeroEyeSclera_{side}",
+            bpy.ops.mesh.primitive_uv_sphere_add,
+            eye_loc,
+            (0.020, 0.020, 0.020),
+            sclera_mat,
+            subsurf_levels=0,
+            segments=20,
+            ring_count=14,
+        )
+        _assign_all_to_bone(sclera, armature, "Head")
+
+        iris = _make_smooth_mesh(
+            f"HeroEyeIris_{side}",
+            bpy.ops.mesh.primitive_uv_sphere_add,
+            (sx, -0.111, head_z + 0.016),
+            (0.011, 0.006, 0.011),
+            iris_mat,
+            subsurf_levels=0,
+            segments=18,
+            ring_count=12,
+        )
+        _assign_all_to_bone(iris, armature, "Head")
+
+        pupil = _make_smooth_mesh(
+            f"HeroEyePupil_{side}",
+            bpy.ops.mesh.primitive_uv_sphere_add,
+            (sx, -0.1155, head_z + 0.016),
+            (0.0055, 0.004, 0.0055),
+            pupil_mat,
+            subsurf_levels=0,
+            segments=14,
+            ring_count=10,
+        )
+        _assign_all_to_bone(pupil, armature, "Head")
+
+        # Upper Eyelid (rigged with blink shape key!)
+        lid = _make_smooth_mesh(
+            f"HeroUpperLid_{side}",
+            bpy.ops.mesh.primitive_uv_sphere_add,
+            (sx, -0.096, head_z + 0.023),
+            (0.022, 0.022, 0.012),
+            skin_mat,
+            subsurf_levels=0,
+            segments=16,
+            ring_count=10,
+        )
+        lid_basis = lid.shape_key_add(name="Basis", from_mix=False)
+        lid_blink = lid.shape_key_add(name="blink", from_mix=False)
+        for vi, _ in enumerate(lid.data.vertices):
+            lid_blink.data[vi].co = lid_basis.data[vi].co + Vector((0.0, -0.004, -0.016))
+        _assign_all_to_bone(lid, armature, "Head")
+
+        # Expressive Eyebrow (shape keys: brow_raise, frown)
+        brow = _make_smooth_mesh(
+            f"HeroBrow_{side}",
+            bpy.ops.mesh.primitive_cube_add,
+            (sx, -0.106, head_z + 0.048),
+            (0.024, 0.008, 0.0055),
+            hair_mat,
+            rotation=(0.0, math.radians(-6 if side == "L" else 6), 0.0),
+            subsurf_levels=1,
+        )
+        brow_basis = brow.shape_key_add(name="Basis", from_mix=False)
+        brow_up = brow.shape_key_add(name="brow_raise", from_mix=False)
+        brow_down = brow.shape_key_add(name="frown", from_mix=False)
+        for vi, _ in enumerate(brow.data.vertices):
+            co = brow_basis.data[vi].co
+            brow_up.data[vi].co = co + Vector((0.0, 0.0, 0.011))
+            brow_down.data[vi].co = co + Vector((-math.copysign(0.004, sx), 0.0, -0.007))
+        _assign_all_to_bone(brow, armature, "Head")
+
+    # Stylized Sculpted Hair Crown + Side Locks + Front Fringe
+    hair_cap = _make_smooth_mesh(
+        "HeroHairCap",
+        bpy.ops.mesh.primitive_uv_sphere_add,
+        (0.0, 0.014, head_z + 0.036),
+        (0.123, 0.128, 0.124),
+        hair_mat,
+        segments=24,
+        ring_count=16,
+    )
+    _assign_all_to_bone(hair_cap, armature, "Head")
+
+    for i, (hx, hy, hz, rx, rz) in enumerate([
+        (-0.04, -0.088, head_z + 0.108, 0.3, 0.25),
+        (0.03, -0.092, head_z + 0.112, 0.25, -0.2),
+        (-0.095, -0.03, head_z + 0.065, 0.1, 0.4),
+        (0.095, -0.03, head_z + 0.065, 0.1, -0.4),
+    ]):
+        lock = _make_smooth_mesh(
+            f"HeroHairLock_{i}",
+            bpy.ops.mesh.primitive_uv_sphere_add,
+            (hx, hy, hz),
+            (0.055, 0.048, 0.045),
+            hair_mat,
+            rotation=(rx, 0.0, rz),
+            segments=14,
+            ring_count=10,
+        )
+        _assign_all_to_bone(lock, armature, "Head")
+
+    return head
+
+
+def _build_hand_with_fingers(
+    side: str,
+    sx: float,
+    hand_z: float,
+    skin_mat: bpy.types.Material,
+    armature: bpy.types.Object,
+) -> None:
+    """Build anatomical palm + 5 articulated fingers (thumb + 4 fingers) bound to finger bones."""
+    sign = -1.0 if side == "L" else 1.0
+    palm = _make_smooth_mesh(
+        f"HeroPalm_{side}",
+        bpy.ops.mesh.primitive_cube_add,
+        (sx, 0.0, hand_z - 0.035),
+        (0.016, 0.038, 0.042),
+        skin_mat,
+        subsurf_levels=1,
+    )
+    _assign_all_to_bone(palm, armature, f"Hand_{side}")
+
+    # Thumb + 4 Fingers along Y
+    finger_specs = [
+        ("Thumb", sign * 0.016, -0.042, hand_z - 0.028, 0.048, 0.0085, (0.35, sign * 0.35, 0.0)),
+        ("Index", 0.0, -0.028, hand_z - 0.085, 0.058, 0.0075, (0.0, 0.0, 0.0)),
+        ("Mid", 0.0, -0.009, hand_z - 0.090, 0.064, 0.0078, (0.0, 0.0, 0.0)),
+        ("Ring", 0.0, 0.010, hand_z - 0.086, 0.058, 0.0072, (0.0, 0.0, 0.0)),
+        ("Pinky", 0.0, 0.028, hand_z - 0.078, 0.046, 0.0065, (0.0, 0.0, 0.0)),
+    ]
+    for fname, dx, dy, fz, flen, frad, frot in finger_specs:
+        finger = _make_smooth_mesh(
+            f"HeroFinger_{fname}_{side}",
+            bpy.ops.mesh.primitive_cylinder_add,
+            (sx + dx, dy, fz),
+            (frad, frad, flen * 0.5),
+            skin_mat,
+            rotation=frot,
+            subsurf_levels=1,
+            vertices=12,
+        )
+        _assign_all_to_bone(finger, armature, f"{fname}_{side}")
+
+
+def build_hero_character(out_blend: Path | None = None) -> bpy.types.Object:
+    """Create the complete rigged stylized human character with facial expressions and outfit."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+    # Procedural PBR Materials
+    skin_mat = _pbr_material("HeroSkinMat", (0.76, 0.54, 0.42, 1.0), roughness=0.48, subsurface=0.22, bump_scale=80.0, bump_strength=0.04)
+    lip_mat = _pbr_material("HeroLipMat", (0.62, 0.32, 0.28, 1.0), roughness=0.35, subsurface=0.18)
+    hair_mat = _pbr_material("HeroHairMat", (0.08, 0.06, 0.05, 1.0), roughness=0.45, bump_scale=120.0, bump_strength=0.12)
+    sclera_mat = _pbr_material("HeroScleraMat", (0.96, 0.96, 0.98, 1.0), roughness=0.08, coat=1.0)
+    iris_mat = _make_iris_material()
+    pupil_mat = _pbr_material("HeroPupilMat", (0.01, 0.01, 0.015, 1.0), roughness=0.04, coat=1.0)
+    tee_mat = _pbr_material("HeroTeeMat", (0.92, 0.93, 0.95, 1.0), roughness=0.82, bump_scale=160.0, bump_strength=0.08)
+    jacket_mat = _pbr_material("HeroJacketMat", (0.12, 0.24, 0.44, 1.0), roughness=0.72, bump_scale=140.0, bump_strength=0.12)
+    jeans_mat = _pbr_material("HeroJeansMat", (0.10, 0.16, 0.28, 1.0), roughness=0.84, bump_scale=180.0, bump_strength=0.14)
+    belt_mat = _pbr_material("HeroBeltMat", (0.14, 0.09, 0.06, 1.0), roughness=0.55)
+    buckle_mat = _pbr_material("HeroBuckleMat", (0.82, 0.84, 0.88, 1.0), roughness=0.18, metallic=0.95)
+    shoe_mat = _pbr_material("HeroShoeMat", (0.80, 0.20, 0.22, 1.0), roughness=0.52)
+    sole_mat = _pbr_material("HeroSoleMat", (0.94, 0.94, 0.96, 1.0), roughness=0.65)
+
+    # Create Full Armature Skeleton (HeroRig)
+    arm_data = bpy.data.armatures.new("HeroRigData")
+    armature = bpy.data.objects.new("HeroRig", arm_data)
+    bpy.context.collection.objects.link(armature)
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.mode_set(mode="EDIT")
+
+    eb = arm_data.edit_bones
+
+    def add_bone(name: str, head: tuple[float, float, float], tail: tuple[float, float, float], parent: str | None = None, connect: bool = False) -> bpy.types.EditBone:
+        b = eb.new(name)
+        b.head = Vector(head)
+        b.tail = Vector(tail)
+        if parent:
+            b.parent = eb[parent]
+            b.use_connect = connect
+        return b
+
+    add_bone("Root", (0.0, 0.0, 0.0), (0.0, 0.0, 0.2))
+    add_bone("Pelvis", (0.0, 0.0, 0.90), (0.0, 0.0, 1.04), "Root")
+    add_bone("Spine", (0.0, 0.0, 1.04), (0.0, 0.0, 1.24), "Pelvis", True)
+    add_bone("Chest", (0.0, 0.0, 1.24), (0.0, 0.0, 1.42), "Spine", True)
+    add_bone("Neck", (0.0, 0.0, 1.42), (0.0, 0.0, 1.49), "Chest", True)
+    add_bone("Head", (0.0, 0.0, 1.49), (0.0, 0.0, 1.72), "Neck", True)
+
+    for side, sx in [("L", -1.0), ("R", 1.0)]:
+        add_bone(f"Shoulder_{side}", (sx * 0.06, 0.0, 1.38), (sx * 0.21, 0.0, 1.38), "Chest")
+        add_bone(f"UpperArm_{side}", (sx * 0.21, 0.0, 1.38), (sx * 0.24, 0.0, 1.12), f"Shoulder_{side}", True)
+        add_bone(f"Forearm_{side}", (sx * 0.24, 0.0, 1.12), (sx * 0.25, 0.0, 0.88), f"UpperArm_{side}", True)
+        add_bone(f"Hand_{side}", (sx * 0.25, 0.0, 0.88), (sx * 0.25, 0.0, 0.81), f"Forearm_{side}", True)
+
+        # Articulated Finger Curl Bones
+        for fname, dx, dy in [("Thumb", sx * 0.02, -0.04), ("Index", 0.0, -0.028), ("Mid", 0.0, -0.009), ("Ring", 0.0, 0.010), ("Pinky", 0.0, 0.028)]:
+            add_bone(f"{fname}_{side}", (sx * 0.25 + dx, dy, 0.82), (sx * 0.25 + dx, dy, 0.76), f"Hand_{side}")
+
+        add_bone(f"Thigh_{side}", (sx * 0.10, 0.0, 0.90), (sx * 0.10, 0.0, 0.50), "Pelvis")
+        add_bone(f"Shin_{side}", (sx * 0.10, 0.0, 0.50), (sx * 0.10, 0.0, 0.08), f"Thigh_{side}", True)
+        add_bone(f"Foot_{side}", (sx * 0.10, 0.0, 0.08), (sx * 0.10, -0.14, 0.03), f"Shin_{side}", True)
+
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    # Build Head, Eyes, Brows, Hair & Shape Keys
+    _build_sculpted_head(skin_mat, lip_mat, hair_mat, sclera_mat, iris_mat, pupil_mat, armature)
+
+    # Neck
+    neck = _make_smooth_mesh("HeroNeck", bpy.ops.mesh.primitive_cylinder_add, (0.0, 0.0, 1.44), (0.048, 0.048, 0.055), skin_mat, vertices=18)
+    _assign_all_to_bone(neck, armature, "Neck")
+
+    # Torso T-Shirt & Open Collared Jacket
+    torso = _make_smooth_mesh("HeroTorsoTee", bpy.ops.mesh.primitive_cylinder_add, (0.0, 0.0, 1.21), (0.165, 0.105, 0.21), tee_mat, vertices=24)
+    _assign_z_split_weights(torso, armature, "Spine", "Chest", split_z=1.24)
+
+    for side, sx in [("L", -0.105), ("R", 0.105)]:
+        panel = _make_smooth_mesh(
+            f"HeroJacketPanel_{side}",
+            bpy.ops.mesh.primitive_cube_add,
+            (sx, -0.008, 1.20),
+            (0.082, 0.115, 0.215),
+            jacket_mat,
+            subsurf_levels=1,
+        )
+        _assign_z_split_weights(panel, armature, "Spine", "Chest", split_z=1.24)
+
+    jacket_back = _make_smooth_mesh(
+        "HeroJacketBack",
+        bpy.ops.mesh.primitive_cube_add,
+        (0.0, 0.035, 1.21),
+        (0.175, 0.085, 0.215),
+        jacket_mat,
+        subsurf_levels=1,
+    )
+    _assign_z_split_weights(jacket_back, armature, "Spine", "Chest", split_z=1.24)
+
+    collar = _make_smooth_mesh(
+        "HeroJacketCollar",
+        bpy.ops.mesh.primitive_torus_add,
+        (0.0, 0.01, 1.41),
+        (0.095, 0.085, 0.04),
+        jacket_mat,
+        rotation=(math.radians(14), 0.0, 0.0),
+        major_radius=1.0,
+        minor_radius=0.22,
+        subsurf_levels=0,
+    )
+    _assign_all_to_bone(collar, armature, "Chest")
+
+    # Belt & Buckle
+    belt = _make_smooth_mesh("HeroBelt", bpy.ops.mesh.primitive_cylinder_add, (0.0, 0.0, 0.98), (0.168, 0.108, 0.022), belt_mat, vertices=24)
+    _assign_all_to_bone(belt, armature, "Pelvis")
+    buckle = _make_smooth_mesh("HeroBeltBuckle", bpy.ops.mesh.primitive_cube_add, (0.0, -0.112, 0.98), (0.032, 0.008, 0.026), buckle_mat, subsurf_levels=0)
+    _assign_all_to_bone(buckle, armature, "Pelvis")
+
+    # Pelvis / Hips (Denim)
+    hips = _make_smooth_mesh("HeroHips", bpy.ops.mesh.primitive_uv_sphere_add, (0.0, 0.0, 0.93), (0.165, 0.11, 0.085), jeans_mat, segments=22, ring_count=14)
+    _assign_all_to_bone(hips, armature, "Pelvis")
+
+    # Arms, Sleeves & Articulated 5-Finger Hands
+    for side, sign in [("L", -1.0), ("R", 1.0)]:
+        shoulder_cap = _make_smooth_mesh(f"HeroShoulder_{side}", bpy.ops.mesh.primitive_uv_sphere_add, (sign * 0.21, 0.0, 1.37), (0.056, 0.056, 0.056), jacket_mat, segments=16, ring_count=12)
+        _assign_all_to_bone(shoulder_cap, armature, f"UpperArm_{side}")
+
+        upper_arm = _make_smooth_mesh(f"HeroUpperArm_{side}", bpy.ops.mesh.primitive_cylinder_add, (sign * 0.225, 0.0, 1.25), (0.048, 0.048, 0.13), jacket_mat, vertices=16)
+        _assign_all_to_bone(upper_arm, armature, f"UpperArm_{side}")
+
+        forearm = _make_smooth_mesh(f"HeroForearm_{side}", bpy.ops.mesh.primitive_cylinder_add, (sign * 0.245, 0.0, 1.00), (0.038, 0.038, 0.125), skin_mat, vertices=16)
+        _assign_all_to_bone(forearm, armature, f"Forearm_{side}")
+
+        _build_hand_with_fingers(side, sign * 0.25, 0.88, skin_mat, armature)
+
+        # Legs (Thigh, Shin, Sneaker + Sole grounded at z=0)
+        thigh = _make_smooth_mesh(f"HeroThigh_{side}", bpy.ops.mesh.primitive_cylinder_add, (sign * 0.10, 0.0, 0.70), (0.074, 0.074, 0.21), jeans_mat, vertices=18)
+        _assign_all_to_bone(thigh, armature, f"Thigh_{side}")
+
+        shin = _make_smooth_mesh(f"HeroShin_{side}", bpy.ops.mesh.primitive_cylinder_add, (sign * 0.10, 0.0, 0.29), (0.058, 0.058, 0.21), jeans_mat, vertices=18)
+        _assign_all_to_bone(shin, armature, f"Shin_{side}")
+
+        shoe = _make_smooth_mesh(f"HeroShoe_{side}", bpy.ops.mesh.primitive_uv_sphere_add, (sign * 0.10, -0.045, 0.052), (0.058, 0.115, 0.042), shoe_mat, segments=18, ring_count=12)
+        _assign_all_to_bone(shoe, armature, f"Foot_{side}")
+
+        sole = _make_smooth_mesh(f"HeroSole_{side}", bpy.ops.mesh.primitive_cube_add, (sign * 0.10, -0.045, 0.015), (0.060, 0.118, 0.015), sole_mat, subsurf_levels=1)
+        _assign_all_to_bone(sole, armature, f"Foot_{side}")
+
+    if out_blend:
+        out_blend.parent.mkdir(parents=True, exist_ok=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))
+
+    return armature
+
+
+if __name__ == "__main__":
+    import sys
+    out = Path(sys.argv[sys.argv.index("--") + 1]) if "--" in sys.argv else Path("assets/characters/hero_character.blend")
+    build_hero_character(out)
