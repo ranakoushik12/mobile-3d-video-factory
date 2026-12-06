@@ -14,8 +14,8 @@
     "preview": {
       "width": 540,
       "height": 960,
-      "fps": 24,
-      "cycles_samples": 16,
+      "fps": 18,
+      "cycles_samples": 6,
       "use_compositor": false
     },
     "production": {

@@ -408,16 +408,30 @@ def render_scene(
 
     scene.render.engine = engine
     if engine == "CYCLES":
-        _enable_cycles_gpu_if_available(scene)
+        device = _enable_cycles_gpu_if_available(scene)
+        scene.render.use_persistent_data = True
         scene.cycles.use_adaptive_sampling = True
         scene.cycles.use_denoising = True
         scene.cycles.samples = samples
-        scene.cycles.adaptive_threshold = 0.02 if quality == "high" else 0.04
-        scene.cycles.max_bounces = 6
-        scene.cycles.diffuse_bounces = 2
-        scene.cycles.glossy_bounces = 3
-        scene.cycles.transmission_bounces = 4
-        scene.cycles.transparent_max_bounces = 4
+        if device == "CPU" and samples <= 16:
+            # Fast ray-budget tuning so CPU Cycles previews complete well within CI limits
+            scene.cycles.adaptive_threshold = 0.08
+            scene.cycles.max_bounces = 2
+            scene.cycles.diffuse_bounces = 1
+            scene.cycles.glossy_bounces = 1
+            scene.cycles.transmission_bounces = 1
+            scene.cycles.transparent_max_bounces = 2
+            scene.cycles.volume_bounces = 0
+            scene.cycles.caustics_reflective = False
+            scene.cycles.caustics_refractive = False
+            scene.cycles.sample_clamp_indirect = 3.0
+        else:
+            scene.cycles.adaptive_threshold = 0.02 if quality == "high" else 0.04
+            scene.cycles.max_bounces = 6
+            scene.cycles.diffuse_bounces = 2
+            scene.cycles.glossy_bounces = 3
+            scene.cycles.transmission_bounces = 4
+            scene.cycles.transparent_max_bounces = 4
     elif engine == "BLENDER_EEVEE_NEXT":
         scene.eevee.taa_render_samples = samples
 
