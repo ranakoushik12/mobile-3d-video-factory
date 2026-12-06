@@ -20,8 +20,13 @@ output/scenes/
 output/frames/
 output/clips/
 output/verified_run*/
+output/*.png
 output/*.wav
 output/*.mp4
+photoreal-3d-explainer-shorts/How-Tiny-Delays-SnapYT.App.mp4
+photoreal-3d-explainer-shorts/frames/
+photoreal-3d-explainer-shorts/gen/
+photoreal-3d-explainer-shorts/render/
 output/*.srt
 output/*.ass
 output/research.json

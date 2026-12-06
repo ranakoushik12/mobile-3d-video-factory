@@ -23,9 +23,10 @@ Voice models are downloaded on demand during build/CI into `assets/voices/` (not
 
 > **Default Choice:** `en_US-joe-medium` is configured by default because its dataset is **CC0 (Public Domain)**.
 
-## 4. 3D Engine (Blender)
-- **Software:** Blender `4.2.3 LTS` (downloaded from `download.blender.org` in GitHub Actions).
-- **License:** **GNU General Public License v2.0 or later (`GPL-2.0-or-later` / `GPL-3.0`)**.
+## 4. 3D Engines (Blender & Three.js WebGL)
+- **Blender `4.2.3 LTS`:** **GNU General Public License v2.0 or later (`GPL-2.0-or-later` / `GPL-3.0`)**.
+- **Three.js (`web_renderer/vendor/three.module.js`):** **MIT License**.
+- **Playwright / Chromium:** **Apache 2.0** (Playwright) / **BSD-3-Clause** (Chromium).
 - Rendered `.mp4` / `.png` outputs created from your original scripts/scenes belong to you.
 
 ## 5. Video & Audio Processing (FFmpeg)

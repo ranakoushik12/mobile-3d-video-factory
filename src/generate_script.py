@@ -52,6 +52,12 @@ VISUAL_PRESETS = {
         "character": "Textured 3D human lead character beside an X-ray energy core and 3D callout card.",
         "sfx": "Harmonic shimmer sweep and crisp transition whoosh.",
     },
+    "cyber": {
+        "preset": "timing_gate",
+        "accent_color": "#00E5FF",
+        "character": "Dark cyber desk room with hooded figure, glowing monitors, and bright cyan conveyor scanner gates.",
+        "sfx": "Keyboard click, scanner beep, and crisp transition whoosh.",
+    },
 }
 
 CAMERA_MOVES = [
@@ -65,6 +71,8 @@ CAMERA_MOVES = [
 
 def _classify_topic_domain(text: str) -> str:
     lower = text.lower()
+    if any(k in lower for k in ("password", "timing", "delay", "hacker", "login", "cyber", "encryption", "server")):
+        return "cyber"
     if any(k in lower for k in ("brain", "tickle", "sleep", "dream", "memory", "nerve", "cerebellum", "pain", "sneeze")):
         return "brain"
     if any(k in lower for k in ("heart", "blood", "lung", "breath", "stomach", "bone", "muscle", "body", "eye")):
@@ -122,7 +130,9 @@ def _build_scene_list(
     clean_topic = topic.rstrip("?!. ")
 
     # Craft Hook (Sentence 1) — second-person scenario + twist (no "did you know")
-    if "tickle" in clean_topic.lower():
+    if domain == "cyber" and ("password" in clean_topic.lower() or "delay" in clean_topic.lower()):
+        hook = "When you enter your password, some websites check it one character at a time."
+    elif "tickle" in clean_topic.lower():
         hook = "If you try to tickle yourself right now, your body barely feels anything."
     elif clean_topic.lower().startswith("why "):
         subject = clean_topic[4:].strip().lower()
@@ -137,24 +147,33 @@ def _build_scene_list(
     max_words_per_sentence = 14 if target_duration <= 14 else 17
     needed_body = max(1, scene_count - 2)
 
-    skip_patterns = (
-        "middle english", "etymology", "the word ", "pronunciation",
-        "in 18", "in 19", "stanley hall", "psychologist", "coined", "greek", "latin",
-    )
-    for fact in raw_facts:
-        fl = fact.lower()
-        if any(skip in fl for skip in skip_patterns):
-            continue
-        short = _shorten_fact(fact, max_words=max_words_per_sentence)
-        if short and short not in body_sentences and len(short.split()) >= 5:
-            body_sentences.append(short)
-        if len(body_sentences) >= needed_body:
-            break
+    if domain == "cyber" and ("password" in clean_topic.lower() or "delay" in clean_topic.lower()):
+        body_sentences.append(
+            "If the first letter is wrong, it fails fast, but a right letter takes slightly longer."
+        )
+    else:
+        skip_patterns = (
+            "middle english", "etymology", "the word ", "pronunciation",
+            "in 18", "in 19", "stanley hall", "psychologist", "coined", "greek", "latin",
+        )
+        for fact in raw_facts:
+            fl = fact.lower()
+            if any(skip in fl for skip in skip_patterns):
+                continue
+            short = _shorten_fact(fact, max_words=max_words_per_sentence)
+            if short and short not in body_sentences and len(short.split()) >= 5:
+                body_sentences.append(short)
+            if len(body_sentences) >= needed_body:
+                break
 
     while len(body_sentences) < needed_body:
         if "tickle" in clean_topic.lower():
             body_sentences.append(
                 "You see, your cerebellum sends a prediction signal before your fingers even touch your skin."
+            )
+        elif domain == "cyber":
+            body_sentences.append(
+                "Each extra check adds a tiny delay of just a few milliseconds."
             )
         elif domain == "brain":
             body_sentences.append(
@@ -166,7 +185,9 @@ def _build_scene_list(
             )
 
     # Craft Ending Reversal (Final Sentence)
-    if "tickle" in clean_topic.lower():
+    if domain == "cyber":
+        ending = "A hacker's computer measures those tiny delays to piece together your entire password!"
+    elif "tickle" in clean_topic.lower():
         ending = "Because your brain expects your own touch, it cancels the surprise completely!"
     elif domain == "brain":
         ending = "Because your brain predicts your own motion, that surprise signal vanishes completely!"
@@ -185,14 +206,17 @@ def _build_scene_list(
     sentences = sentences[:scene_count]
 
     # Assign 3D presets per scene for visual variety (always include human/domain mix)
-    preset_rotation = [
-        VISUAL_PRESETS["human"],
-        VISUAL_PRESETS[domain],
-        VISUAL_PRESETS["energy" if domain != "energy" else "physics"],
-        VISUAL_PRESETS[domain],
-        VISUAL_PRESETS["physics" if domain != "physics" else "human"],
-        VISUAL_PRESETS[domain],
-    ]
+    if domain == "cyber":
+        preset_rotation = [VISUAL_PRESETS["cyber"]]
+    else:
+        preset_rotation = [
+            VISUAL_PRESETS["human"],
+            VISUAL_PRESETS[domain],
+            VISUAL_PRESETS["energy" if domain != "energy" else "physics"],
+            VISUAL_PRESETS[domain],
+            VISUAL_PRESETS["physics" if domain != "physics" else "human"],
+            VISUAL_PRESETS[domain],
+        ]
 
     scenes: list[dict[str, Any]] = []
     for idx, sentence in enumerate(sentences):
