@@ -22,7 +22,6 @@ PROJECT_ROOT = BLENDER_DIR.parent
 if str(BLENDER_DIR) not in sys.path:
     sys.path.insert(0, str(BLENDER_DIR))
 
-from character_rig import build_hero_character  # noqa: E402
 from environments import ENV_BUILDERS  # noqa: E402
 
 HERO_CHAR_BLEND = PROJECT_ROOT / "assets" / "characters" / "hero_character.blend"
@@ -60,11 +59,12 @@ def _parse_args() -> argparse.Namespace:
 
 
 def _ensure_hero_blend() -> Path:
-    """Build the reusable master hero_character.blend if not already cached."""
+    """Return cached hero_character.blend (built in a separate Blender process by generate_scenes.py)."""
     if HERO_CHAR_BLEND.exists() and HERO_CHAR_BLEND.stat().st_size > 100_000:
         return HERO_CHAR_BLEND
-    build_hero_character(HERO_CHAR_BLEND)
-    return HERO_CHAR_BLEND
+    raise FileNotFoundError(
+        f"Missing {HERO_CHAR_BLEND}. Build it via: blender -b --factory-startup -P blender/character_rig.py -- {HERO_CHAR_BLEND}"
+    )
 
 
 def _append_hero_character(location: tuple[float, float, float]) -> bpy.types.Object | None:

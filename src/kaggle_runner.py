@@ -92,7 +92,13 @@ env["VIDEO_TOPIC"] = {topic!r}
 env["VIDEO_DURATION_SEC"] = {str(duration)!r}
 
 t_pipe = time.time()
-run(["python3", "-u", "src/run_pipeline.py", "--mode", "full_pipeline"], cwd=str(REPO), env=env)
+try:
+    run(["python3", "-u", "src/run_pipeline.py", "--mode", "full_pipeline"], cwd=str(REPO), env=env)
+except Exception:
+    for crash in Path("/tmp").glob("*.crash.txt"):
+        print(f"=== CRASH LOG: {crash} ===", flush=True)
+        print(crash.read_text(errors="replace")[:3000], flush=True)
+    raise
 pipe_elapsed = round(time.time() - t_pipe, 2)
 print(f"=== Pipeline finished in {{pipe_elapsed}}s ===", flush=True)
 
@@ -117,6 +123,55 @@ bench = {{
 (WORK / "kaggle_benchmark.json").write_text(json.dumps(bench, indent=2), encoding="utf-8")
 print(json.dumps(bench, indent=2), flush=True)
 '''
+
+
+def wait_and_download(
+    user: str,
+    headers: dict[str, str],
+    slug_name: str,
+    poll_timeout_sec: int = 1200,
+) -> Path:
+    """Poll an active Kaggle kernel until completion and download all output files."""
+    status_url = (
+        "https://www.kaggle.com/api/v1/kernels/status?"
+        + urllib.parse.urlencode({"userName": user, "kernelSlug": slug_name})
+    )
+    t0 = time.time()
+    last_status = ""
+    while time.time() - t0 < poll_timeout_sec:
+        st = _kaggle_request("GET", status_url, headers)
+        cur = str(st.get("status", "unknown")).lower()
+        if cur != last_status:
+            print(f"[kaggle_runner] Status ({slug_name}): {cur} ({int(time.time() - t0)}s)", flush=True)
+            last_status = cur
+        if cur == "complete":
+            break
+        if cur in ("error", "cancelacknowledged", "cancelled"):
+            raise RuntimeError(f"Kaggle kernel failed: {st}")
+        time.sleep(15)
+    else:
+        raise TimeoutError(f"Kaggle kernel did not finish within {poll_timeout_sec}s.")
+
+    out_url = (
+        "https://www.kaggle.com/api/v1/kernels/output?"
+        + urllib.parse.urlencode({"userName": user, "kernelSlug": slug_name})
+    )
+    out_data = _kaggle_request("GET", out_url, headers)
+    out_dir = PROJECT_ROOT / "output" / "kaggle"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    for fobj in out_data.get("files", []):
+        fname = fobj.get("fileName")
+        furl = fobj.get("url")
+        if fname and furl:
+            target = out_dir / fname
+            target.parent.mkdir(parents=True, exist_ok=True)
+            req = urllib.request.Request(furl, headers=headers)
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                target.write_bytes(resp.read())
+            print(f"[kaggle_runner] Downloaded {fname} ({target.stat().st_size} bytes)", flush=True)
+
+    return out_dir
 
 
 def push_and_wait(
@@ -150,46 +205,8 @@ def push_and_wait(
     push_resp = _kaggle_request("POST", "https://www.kaggle.com/api/v1/kernels/push", headers, payload)
     print(f"[kaggle_runner] Push response: {push_resp}", flush=True)
 
-    status_url = (
-        "https://www.kaggle.com/api/v1/kernels/status?"
-        + urllib.parse.urlencode({"userName": user, "kernelSlug": slug_name})
-    )
-    t0 = time.time()
-    last_status = ""
-    while time.time() - t0 < poll_timeout_sec:
-        st = _kaggle_request("GET", status_url, headers)
-        cur = str(st.get("status", "unknown")).lower()
-        if cur != last_status:
-            print(f"[kaggle_runner] Status: {cur} ({int(time.time() - t0)}s)", flush=True)
-            last_status = cur
-        if cur == "complete":
-            break
-        if cur in ("error", "cancelacknowledged", "cancelled"):
-            raise RuntimeError(f"Kaggle kernel failed: {st}")
-        time.sleep(15)
-    else:
-        raise TimeoutError(f"Kaggle kernel did not finish within {poll_timeout_sec}s.")
-
-    out_url = (
-        "https://www.kaggle.com/api/v1/kernels/output?"
-        + urllib.parse.urlencode({"userName": user, "kernelSlug": slug_name})
-    )
-    out_data = _kaggle_request("GET", out_url, headers)
-    out_dir = PROJECT_ROOT / "output" / "kaggle"
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    for fobj in out_data.get("files", []):
-        fname = fobj.get("fileName")
-        furl = fobj.get("url")
-        if fname and furl:
-            target = out_dir / fname
-            target.parent.mkdir(parents=True, exist_ok=True)
-            req = urllib.request.Request(furl, headers=headers)
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                target.write_bytes(resp.read())
-            print(f"[kaggle_runner] Downloaded {fname} ({target.stat().st_size} bytes)", flush=True)
-
-    return out_dir
+    actual_slug = (push_resp.get("ref") or full_slug).rstrip("/").split("/")[-1]
+    return wait_and_download(user, headers, actual_slug, poll_timeout_sec=poll_timeout_sec)
 
 
 def main() -> None:
@@ -198,14 +215,19 @@ def main() -> None:
     parser.add_argument("--duration", type=int, default=10)
     parser.add_argument("--style-mode", default="zack_d_films")
     parser.add_argument("--quality-profile", default="production")
+    parser.add_argument("--watch-only", default="", help="Watch an already-running Kaggle kernel slug")
     args = parser.parse_args()
 
-    out_dir = push_and_wait(
-        topic=args.topic,
-        duration=args.duration,
-        style_mode=args.style_mode,
-        quality_profile=args.quality_profile,
-    )
+    if args.watch_only:
+        user, headers = _load_kaggle_auth()
+        out_dir = wait_and_download(user, headers, args.watch_only)
+    else:
+        out_dir = push_and_wait(
+            topic=args.topic,
+            duration=args.duration,
+            style_mode=args.style_mode,
+            quality_profile=args.quality_profile,
+        )
     print(f"[kaggle_runner] Outputs saved in {out_dir}")
 
 

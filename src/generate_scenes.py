@@ -13,6 +13,8 @@ from src.config_loader import PROJECT_ROOT, load_config
 from src.generate_script import OUTPUT_SCRIPT_JSON
 
 BLENDER_SCRIPT = PROJECT_ROOT / "blender" / "scene_builder.py"
+CHARACTER_SCRIPT = PROJECT_ROOT / "blender" / "character_rig.py"
+HERO_CHAR_BLEND = PROJECT_ROOT / "assets" / "characters" / "hero_character.blend"
 SCENES_DIR = PROJECT_ROOT / "output" / "scenes"
 
 
@@ -41,6 +43,21 @@ def generate_scenes(cfg: dict[str, Any] | None = None) -> list[Path]:
         return []
 
     blender_bin = find_blender_executable()
+    if not HERO_CHAR_BLEND.exists() or HERO_CHAR_BLEND.stat().st_size < 100_000:
+        print("[generate_scenes] Building reusable rigged hero_character.blend...", flush=True)
+        char_cmd = [
+            blender_bin,
+            "-b",
+            "--factory-startup",
+            "-P",
+            str(CHARACTER_SCRIPT),
+            "--",
+            str(HERO_CHAR_BLEND),
+        ]
+        c_proc = subprocess.run(char_cmd, capture_output=True, text=True)
+        if c_proc.returncode != 0 or not HERO_CHAR_BLEND.exists():
+            raise RuntimeError(f"Failed building hero_character.blend:\n{c_proc.stdout}\n{c_proc.stderr}")
+
     script_data = json.loads(OUTPUT_SCRIPT_JSON.read_text(encoding="utf-8"))
     SCENES_DIR.mkdir(parents=True, exist_ok=True)
 
