@@ -1,26 +1,24 @@
 import * as THREE from './vendor/three.module.js';
 
-export const C = {
-  cyan: 0x12b3df,
-  cyanLight: 0x5fd6f2,
-  navy: 0x0b1636,
-  navyDeep: 0x060c22,
-  blueLetter: 0x1744f5,
-  metal: 0x9aa3ae,
-  metalDark: 0x454c59,
-  track: 0x0d1016,
-  rail: 0x1544d8,
-  green: 0x27f26b,
-  red: 0xff2d3d,
-  yellow: 0xffd400,
+export const PALETTE = {
+  obsidian: 0x070b16,
+  slate: 0x10192e,
+  steel: 0x8d99ae,
+  titanium: 0xcbd5e1,
+  cyan: 0x00f0ff,
+  cyanDeep: 0x0077aa,
+  amber: 0xffb020,
+  amberDeep: 0xaa5500,
+  green: 0x22f59e,
+  red: 0xff3b5c,
   white: 0xffffff,
 };
 
 export function mat(color, opts = {}) {
   return new THREE.MeshStandardMaterial({
     color,
-    roughness: opts.roughness ?? 0.45,
-    metalness: opts.metalness ?? 0.25,
+    roughness: opts.roughness ?? 0.32,
+    metalness: opts.metalness ?? 0.45,
     emissive: opts.emissive ?? 0x000000,
     emissiveIntensity: opts.emissiveIntensity ?? 0,
     transparent: !!opts.transparent,
@@ -28,92 +26,6 @@ export function mat(color, opts = {}) {
     side: opts.side ?? THREE.FrontSide,
     map: opts.map ?? null,
   });
-}
-
-const GLYPHS = {
-  A:['.###.','#...#','#...#','#####','#...#','#...#','#...#'],
-  B:['####.','#...#','#...#','####.','#...#','#...#','####.'],
-  C:['.####','#....','#....','#....','#....','#....','.####'],
-  D:['####.','#...#','#...#','#...#','#...#','#...#','####.'],
-  E:['#####','#....','#....','####.','#....','#....','#####'],
-  F:['#####','#....','#....','####.','#....','#....','#....'],
-  G:['.####','#....','#....','#.###','#...#','#...#','.###.'],
-  H:['#...#','#...#','#...#','#####','#...#','#...#','#...#'],
-  I:['#####','..#..','..#..','..#..','..#..','..#..','#####'],
-  J:['..###','....#','....#','....#','#...#','#...#','.###.'],
-  K:['#...#','#..#.','#.#..','##...','#.#..','#..#.','#...#'],
-  L:['#....','#....','#....','#....','#....','#....','#####'],
-  M:['#...#','##.##','#.#.#','#.#.#','#...#','#...#','#...#'],
-  N:['#...#','##..#','#.#.#','#..##','#...#','#...#','#...#'],
-  O:['.###.','#...#','#...#','#...#','#...#','#...#','.###.'],
-  P:['####.','#...#','#...#','####.','#....','#....','#....'],
-  Q:['.###.','#...#','#...#','#...#','#.#.#','#..#.','.##.#'],
-  R:['####.','#...#','#...#','####.','#.#..','#..#.','#...#'],
-  S:['.####','#....','#....','.###.','....#','....#','####.'],
-  T:['#####','..#..','..#..','..#..','..#..','..#..','..#..'],
-  U:['#...#','#...#','#...#','#...#','#...#','#...#','.###.'],
-  V:['#...#','#...#','#...#','#...#','#...#','.#.#.','..#..'],
-  W:['#...#','#...#','#...#','#.#.#','#.#.#','##.##','#...#'],
-  X:['#...#','#...#','.#.#.','..#..','.#.#.','#...#','#...#'],
-  Y:['#...#','#...#','.#.#.','..#..','..#..','..#..','..#..'],
-  Z:['#####','....#','...#.','..#..','.#...','#....','#####'],
-  0:['.###.','#...#','#..##','#.#.#','##..#','#...#','.###.'],
-  1:['..#..','.##..','..#..','..#..','..#..','..#..','.###.'],
-  2:['.###.','#...#','....#','...#.','..#..','.#...','#####'],
-  3:['####.','....#','....#','.###.','....#','....#','####.'],
-  4:['...#.','..##.','.#.#.','#..#.','#####','...#.','...#.'],
-  5:['#####','#....','#....','####.','....#','....#','####.'],
-  6:['.###.','#....','#....','####.','#...#','#...#','.###.'],
-  7:['#####','....#','...#.','..#..','.#...','.#...','.#...'],
-  8:['.###.','#...#','#...#','.###.','#...#','#...#','.###.'],
-  9:['.###.','#...#','#...#','.####','....#','....#','.###.'],
-  '?':['.###.','#...#','....#','...#.','..#..','.....','..#..'],
-};
-
-const CELL = 0.115;
-const DEPTH = 0.16;
-
-export function makeGlyph(char, material) {
-  const rows = GLYPHS[char.toUpperCase()] || GLYPHS['?'];
-  const shapes = [];
-  const w = rows[0].length, h = rows.length;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      if (rows[y][x] !== '#') continue;
-      const px = (x - w / 2 + 0.5) * CELL;
-      const py = ((h - 1 - y) - h / 2 + 0.5) * CELL;
-      const s = new THREE.Shape();
-      s.moveTo(px - CELL * 0.52, py - CELL * 0.52);
-      s.lineTo(px + CELL * 0.52, py - CELL * 0.52);
-      s.lineTo(px + CELL * 0.52, py + CELL * 0.52);
-      s.lineTo(px - CELL * 0.52, py + CELL * 0.52);
-      s.closePath();
-      shapes.push(s);
-    }
-  }
-  const geo = new THREE.ExtrudeGeometry(shapes, {
-    depth: DEPTH, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1,
-  });
-  geo.translate(0, 0, -DEPTH / 2);
-  return new THREE.Mesh(geo, material);
-}
-
-export function makeLetterUnit(char, opts = {}) {
-  const group = new THREE.Group();
-  const blue = mat(opts.color ?? C.blueLetter, {
-    roughness: 0.18, metalness: 0.55, emissive: 0x0a1670, emissiveIntensity: 0.35,
-  });
-  const glyph = makeGlyph(char, blue);
-  glyph.position.y = 0.55;
-  group.add(glyph);
-  const base = new THREE.Mesh(
-    new THREE.BoxGeometry(0.92, 0.12, 0.42),
-    mat(0x5a2418, { roughness: 0.5, metalness: 0.2 }),
-  );
-  base.position.y = 0.03;
-  group.add(base);
-  group.scale.setScalar(opts.scale ?? 1.15);
-  return group;
 }
 
 function canvasTexture(w, h, draw) {
@@ -127,244 +39,335 @@ function canvasTexture(w, h, draw) {
   return tex;
 }
 
-export function gateScreenTexture(state) {
-  return canvasTexture(512, 260, (ctx, w, h) => {
-    ctx.fillStyle = '#05070c'; ctx.fillRect(0, 0, w, h);
-    const color = state === 'pass' ? '#24f36b' : state === 'fail' ? '#ff3344' : '#7b8798';
-    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 16; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(w / 2, 108, 54, Math.PI, 0); ctx.stroke();
-    ctx.fillRect(w / 2 - 74, 108, 148, 100);
-    ctx.fillStyle = '#05070c';
-    if (state === 'pass') {
-      ctx.lineWidth = 18; ctx.beginPath();
-      ctx.moveTo(w / 2 - 38, 158); ctx.lineTo(w / 2 - 8, 188); ctx.lineTo(w / 2 + 44, 132); ctx.stroke();
-    } else if (state === 'fail') {
-      ctx.lineWidth = 16; ctx.beginPath();
-      ctx.moveTo(w / 2 - 34, 134); ctx.lineTo(w / 2 + 34, 194);
-      ctx.moveTo(w / 2 + 34, 134); ctx.lineTo(w / 2 - 34, 194); ctx.stroke();
-    } else {
-      ctx.beginPath(); ctx.arc(w / 2, 156, 14, 0, Math.PI * 2); ctx.fill();
-    }
-  });
-}
-
-export function badgeTexture(n) {
-  return canvasTexture(128, 128, (ctx, w, h) => {
-    ctx.fillStyle = '#e8eaee'; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#1b2430'; ctx.lineWidth = 5; ctx.strokeRect(4, 4, w - 8, h - 8);
-    ctx.fillStyle = '#141b26'; ctx.font = 'bold 78px sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(n), w / 2, h / 2 + 4);
-  });
-}
-
-export function codeTexture(seed = 1) {
-  return canvasTexture(512, 320, (ctx, w, h) => {
-    ctx.fillStyle = '#02040e'; ctx.fillRect(0, 0, w, h);
-    let s = seed * 9301 + 49297;
-    const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-    ctx.font = '15px monospace';
-    for (let x = 8; x < w; x += 17) {
-      for (let y = 10; y < h; y += 18) {
-        const v = rnd();
-        ctx.fillStyle = v > 0.93 ? '#9fe8ff' : v > 0.5 ? '#1660a8' : '#0a2c55';
-        ctx.fillText(rnd() > 0.5 ? '1' : '0', x, y);
-      }
-    }
-  });
-}
-
-export function uiTexture(opts = {}) {
-  const { password = '', status = 'idle', ms = null, cracked = false, headline = 'SIGN IN', label = 'PASSWORD' } = opts;
-  return canvasTexture(1024, 576, (ctx, w, h) => {
-    ctx.fillStyle = '#071538'; ctx.fillRect(0, 0, w, h);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#f3f1e8'; ctx.font = 'bold 58px Georgia, serif';
-    ctx.fillText(headline, w / 2, 108);
-    ctx.fillStyle = '#b8c4db'; ctx.font = '22px Georgia, serif';
-    ctx.fillText('Welcome back. Please verify credentials to continue.', w / 2, 148);
-    ctx.fillStyle = '#9fb2d4'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(label, 300, 226);
-    ctx.strokeStyle = '#5fd0ff'; ctx.lineWidth = 3;
-    ctx.strokeRect(300, 244, 424, 58);
-    const chars = (cracked ? 'AVOCADO2' : password).split('');
-    ctx.font = 'bold 36px monospace'; ctx.textAlign = 'left';
-    ctx.fillStyle = cracked || status === 'right' ? '#3df07a' : '#e9f1ff';
-    chars.forEach((c, i) => ctx.fillText(c, 318 + i * 46, 286));
-    for (let i = chars.length; i < 8; i++) {
-      ctx.fillStyle = '#4d6184'; ctx.fillRect(320 + i * 46, 280, 30, 3);
-    }
-    ctx.fillStyle = '#1455c8'; ctx.fillRect(452, 330, 120, 42);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('LOGIN', 512, 358);
-    ctx.fillStyle = '#78a7ea'; ctx.font = '18px sans-serif';
-    ctx.fillText('Security Check Active', 512, 404);
-    ctx.fillStyle = '#8aa4cc'; ctx.font = 'bold 17px sans-serif';
-    ctx.fillText('EXPLAINER 3D LAB', 512, 548);
-    if (status === 'fail') {
-      ctx.fillStyle = 'rgba(10,14,28,0.82)'; ctx.fillRect(318, 180, 388, 220);
-      ctx.fillStyle = '#ff3a48'; ctx.beginPath(); ctx.arc(512, 232, 26, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.beginPath();
-      ctx.moveTo(502, 222); ctx.lineTo(522, 242); ctx.moveTo(522, 222); ctx.lineTo(502, 242); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 26px sans-serif';
-      ctx.fillText('Login Failed', 512, 292);
-      ctx.font = '19px sans-serif'; ctx.fillText('Incorrect Password', 512, 324);
-      ctx.fillStyle = '#1455c8'; ctx.fillRect(432, 344, 160, 36);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 17px sans-serif'; ctx.fillText('OK', 512, 369);
-    }
-    if (status === 'right') {
-      ctx.fillStyle = '#24f36b'; ctx.font = 'bold 40px sans-serif'; ctx.fillText('✓', 746, 284);
-    }
-    if (ms !== null) {
-      ctx.fillStyle = '#ff3344'; ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'right';
-      ctx.fillText(`${ms} ms  ◎`, 995, 200);
-      ctx.fillStyle = '#ff3344';
-      ctx.fillRect(991, 214, 4, 60);
-      ctx.beginPath(); ctx.moveTo(993, 274); ctx.lineTo(983, 254); ctx.lineTo(1003, 254); ctx.fill();
-    }
-  });
-}
-
-export function topicCardTexture(title, subtitle, accent = '#00d4ff') {
-  return canvasTexture(1024, 576, (ctx, w, h) => {
+export function obsidianSkyTexture() {
+  return canvasTexture(64, 512, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#091836'); g.addColorStop(1, '#102a52');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = accent; ctx.fillRect(60, 64, w - 120, 14);
-    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-    ctx.font = 'bold 64px sans-serif';
-    ctx.fillText((title || 'SCIENCE 3D').slice(0, 22), w / 2, 260);
-    ctx.fillStyle = '#9dd9f3'; ctx.font = 'bold 34px sans-serif';
-    ctx.fillText((subtitle || '').slice(0, 36), w / 2, 340);
+    g.addColorStop(0.0, '#040710');
+    g.addColorStop(0.45, '#0b1429');
+    g.addColorStop(0.75, '#132448');
+    g.addColorStop(1.0, '#070c18');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
   });
 }
 
-export function makeGate() {
-  const g = new THREE.Group();
-  const metal = mat(C.metal, { roughness: 0.32, metalness: 0.82 });
-  const dark = mat(C.metalDark, { roughness: 0.4, metalness: 0.7 });
-  const postGeo = new THREE.BoxGeometry(0.42, 4.8, 0.75);
-  const left = new THREE.Mesh(postGeo, metal); left.position.set(-2.05, 0.4, 0);
-  const right = new THREE.Mesh(postGeo, metal); right.position.set(2.05, 0.4, 0);
-  g.add(left, right);
-  const top = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.42, 0.85), metal);
-  top.position.set(0, 2.95, 0); g.add(top);
-  for (let i = 0; i < 5; i++) {
-    const rod = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.075, 0.075, 1.3, 12),
-      mat(0xd8dde6, { metalness: 0.95, roughness: 0.12 }),
-    );
-    rod.position.set(-1.45 + i * 0.72, 2.2, -0.05);
-    g.add(rod);
-  }
-  const box = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.0, 0.38), metal);
-  box.position.set(0, 0.5, 0.5); g.add(box);
-  const screenMat = new THREE.MeshBasicMaterial({ map: gateScreenTexture('idle'), toneMapped: false });
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 1.05), screenMat);
-  screen.position.set(0, 0.85, 0.705); g.add(screen);
-  const strips = new THREE.Group();
-  for (const side of [-1, 1]) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 3.5, 0.08), mat(0x101820, { emissive: 0x000000 }));
-    strip.position.set(side * 1.78, 0.3, 0.42); strips.add(strip);
-  }
-  g.add(strips);
-  for (let y = -1.7; y <= 2.6; y += 0.55) {
-    for (const x of [-2.05, 2.05]) {
-      const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 8), dark);
-      rivet.rotation.x = Math.PI / 2; rivet.position.set(x, y, 0.39); g.add(rivet);
+export function radarGridTexture() {
+  return canvasTexture(1024, 1024, (ctx, w, h) => {
+    ctx.fillStyle = '#060a14';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle precision coordinate grid
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.12)';
+    ctx.lineWidth = 2;
+    const step = 64;
+    for (let i = 0; i <= w; i += step) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
     }
-  }
-  const badge = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.42, 0.42),
-    new THREE.MeshBasicMaterial({ map: badgeTexture(1), toneMapped: false }),
+
+    // Concentric radar rings
+    const cx = w / 2, cy = h / 2;
+    [130, 240, 360, 470].forEach((r, idx) => {
+      ctx.strokeStyle = idx % 2 === 0 ? 'rgba(0, 240, 255, 0.32)' : 'rgba(255, 176, 32, 0.22)';
+      ctx.lineWidth = idx === 3 ? 4 : 2;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    });
+  });
+}
+
+export function telemetryPanelTexture({
+  stage = 'STAGE 01 // INTAKE',
+  title = 'ACTIVE NOISE CONTROL',
+  metricLabel = 'INCOMING NOISE',
+  metricValue = '+85 dB',
+  metricColor = '#ffb020',
+  waveMode = 'incoming',
+}) {
+  return canvasTexture(1024, 576, (ctx, w, h) => {
+    // Glassmorphic dark obsidian panel
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#081022');
+    g.addColorStop(1, '#0e1a36');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    // Glowing cyan/amber border
+    ctx.strokeStyle = metricColor;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(14, 14, w - 28, h - 28);
+
+    // Header bar
+    ctx.fillStyle = 'rgba(0, 240, 255, 0.12)';
+    ctx.fillRect(28, 28, w - 56, 62);
+    ctx.fillStyle = '#00f0ff';
+    ctx.font = 'bold 26px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(stage, 48, 68);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.textAlign = 'right';
+    ctx.fillText('OBSIDIAN LAB', w - 48, 68);
+
+    // Title
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 44px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(title.slice(0, 28), 48, 152);
+
+    // Metric readout
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText(metricLabel, 48, 224);
+
+    ctx.fillStyle = metricColor;
+    ctx.font = 'bold 74px monospace';
+    ctx.fillText(metricValue, 48, 304);
+
+    // Mini waveform graph box
+    ctx.fillStyle = 'rgba(4, 8, 18, 0.85)';
+    ctx.fillRect(48, 344, w - 96, 176);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(48, 344, w - 96, 176);
+
+    const midY = 432;
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.beginPath(); ctx.moveTo(64, midY); ctx.lineTo(w - 64, midY); ctx.stroke();
+
+    const drawWave = (color, amp, phase) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      for (let x = 64; x <= w - 64; x += 6) {
+        const u = (x - 64) / (w - 128);
+        const y = midY + Math.sin(u * Math.PI * 6 + phase) * amp;
+        if (x === 64) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    };
+
+    if (waveMode === 'incoming') {
+      drawWave('#ffb020', 54, 0);
+    } else if (waveMode === 'inverted') {
+      drawWave('#ffb020', 50, 0);
+      drawWave('#00f0ff', 50, Math.PI);
+    } else {
+      drawWave('rgba(255, 176, 32, 0.35)', 44, 0);
+      drawWave('rgba(0, 240, 255, 0.35)', 44, Math.PI);
+      drawWave('#22f59e', 2, 0);
+    }
+  });
+}
+
+export function makeLabStage() {
+  const g = new THREE.Group();
+
+  const sky = new THREE.Mesh(
+    new THREE.PlaneGeometry(110, 80),
+    new THREE.MeshBasicMaterial({ map: obsidianSkyTexture(), toneMapped: false }),
   );
-  badge.position.set(1.62, 2.2, 0.72); g.add(badge);
-  g.userData = { screen, screenMat, strips, badge, badgeMat: badge.material };
+  sky.position.set(0, 6, -34);
+  g.add(sky);
+
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(18, 64),
+    mat(0x090f1d, { roughness: 0.16, metalness: 0.72, map: radarGridTexture() }),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -1.6;
+  g.add(floor);
+
+  // Glowing perimeter rings
+  const ring1 = new THREE.Mesh(
+    new THREE.TorusGeometry(4.2, 0.03, 12, 64),
+    mat(PALETTE.cyan, { emissive: PALETTE.cyan, emissiveIntensity: 1.6, roughness: 0.2 }),
+  );
+  ring1.rotation.x = Math.PI / 2;
+  ring1.position.y = -1.56;
+  g.add(ring1);
+
+  const ring2 = new THREE.Mesh(
+    new THREE.TorusGeometry(5.6, 0.025, 12, 64),
+    mat(PALETTE.amber, { emissive: PALETTE.amber, emissiveIntensity: 1.2, roughness: 0.2 }),
+  );
+  ring2.rotation.x = Math.PI / 2;
+  ring2.position.y = -1.56;
+  g.add(ring2);
+
+  // Floating subtle lab light particles
+  const motes = new THREE.Group();
+  const moteMatCyan = mat(PALETTE.cyan, { emissive: PALETTE.cyan, emissiveIntensity: 2.0 });
+  const moteMatAmber = mat(PALETTE.amber, { emissive: PALETTE.amber, emissiveIntensity: 1.8 });
+  const moteGeo = new THREE.SphereGeometry(0.035, 6, 6);
+  for (let i = 0; i < 42; i++) {
+    const ang = i * 1.37;
+    const r = 2.6 + (i % 5) * 1.1;
+    const m = new THREE.Mesh(moteGeo, i % 3 === 0 ? moteMatAmber : moteMatCyan);
+    m.position.set(Math.cos(ang) * r, -0.8 + (i % 7) * 0.65, Math.sin(ang) * r - 2.0);
+    motes.add(m);
+  }
+  g.add(motes);
+  g.userData = { ring1, ring2, motes };
   return g;
 }
 
-export function setGateState(gate, state, number) {
-  const u = gate.userData;
-  u.screenMat.map?.dispose();
-  u.screenMat.map = gateScreenTexture(state);
-  u.screenMat.needsUpdate = true;
-  const color = state === 'pass' || state === 'timer' ? C.green : state === 'fail' ? C.red : 0x101820;
-  for (const strip of u.strips.children) {
-    strip.material.emissive.setHex(color);
-    strip.material.emissiveIntensity = color === 0x101820 ? 0 : 1.4;
+export function makeHeadphones() {
+  const g = new THREE.Group();
+  const bodyMat = mat(0x182238, { roughness: 0.26, metalness: 0.72 });
+  const padMat = mat(0x0d1220, { roughness: 0.8, metalness: 0.1 });
+  const metalMat = mat(PALETTE.titanium, { roughness: 0.18, metalness: 0.9 });
+  const cyanGlow = mat(PALETTE.cyan, { emissive: PALETTE.cyan, emissiveIntensity: 1.8, roughness: 0.2 });
+  const amberGlow = mat(PALETTE.amber, { emissive: PALETTE.amber, emissiveIntensity: 1.8, roughness: 0.2 });
+
+  // Headband arch
+  const band = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.12, 16, 48, Math.PI), bodyMat);
+  band.position.y = 0.45;
+  g.add(band);
+
+  const bandTrim = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.03, 10, 48, Math.PI), metalMat);
+  bandTrim.position.y = 0.45;
+  g.add(bandTrim);
+
+  // Left and Right Ear Cups
+  for (const side of [-1, 1]) {
+    const cupGroup = new THREE.Group();
+    cupGroup.position.set(side * 1.15, 0.35, 0);
+    cupGroup.rotation.z = side * -0.08;
+
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.52, 0.42, 32), bodyMat);
+    shell.rotation.z = Math.PI / 2;
+    cupGroup.add(shell);
+
+    const pad = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.16, 16, 32), padMat);
+    pad.rotation.y = Math.PI / 2;
+    pad.position.x = -side * 0.22;
+    cupGroup.add(pad);
+
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.48, 0.032, 12, 36),
+      side < 0 ? amberGlow : cyanGlow,
+    );
+    ring.rotation.y = Math.PI / 2;
+    ring.position.x = side * 0.22;
+    cupGroup.add(ring);
+
+    // Outer ANC Microphone capsule
+    const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.14, 16), metalMat);
+    mic.rotation.z = Math.PI / 2;
+    mic.position.set(side * 0.26, 0.24, 0.16);
+    cupGroup.add(mic);
+
+    const micLed = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), amberGlow);
+    micLed.position.set(side * 0.33, 0.24, 0.16);
+    cupGroup.add(micLed);
+
+    g.add(cupGroup);
   }
-  if (number) {
-    u.badgeMat.map?.dispose();
-    u.badgeMat.map = badgeTexture(number);
-    u.badgeMat.needsUpdate = true;
-  }
+
+  return g;
 }
 
-export function makeConveyor(length = 46) {
+export function makeDspChip() {
   const g = new THREE.Group();
-  const top = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.35, length), mat(C.track, { roughness: 0.12, metalness: 0.8 }));
-  top.position.set(0, -2.1, -length / 2 + 8); g.add(top);
-  for (const side of [-1, 1]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.1, length), mat(C.rail, { roughness: 0.28, metalness: 0.45 }));
-    wall.position.set(side * 1.9, -2.35, -length / 2 + 8); g.add(wall);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.09, length), mat(0xc6d3e8, { metalness: 0.95, roughness: 0.1 }));
-    rail.position.set(side * 1.55, -1.88, -length / 2 + 8); g.add(rail);
-    for (let z = -length + 8; z < 10; z += 1.8) {
-      const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), mat(0x9fb0c4, { metalness: 0.9, roughness: 0.2 }));
-      rivet.position.set(side * 2.08, -2.35, z); g.add(rivet);
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(1.4, 0.18, 1.4),
+    mat(0x0b1222, { roughness: 0.22, metalness: 0.78 }),
+  );
+  g.add(base);
+
+  const core = new THREE.Mesh(
+    new THREE.BoxGeometry(0.75, 0.22, 0.75),
+    mat(PALETTE.cyan, { emissive: PALETTE.cyan, emissiveIntensity: 1.4, roughness: 0.2 }),
+  );
+  core.position.y = 0.04;
+  g.add(core);
+
+  const pinMat = mat(PALETTE.amber, { metalness: 0.9, roughness: 0.2, emissive: PALETTE.amber, emissiveIntensity: 0.5 });
+  for (let i = -2; i <= 2; i++) {
+    for (const s of [-1, 1]) {
+      const px = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.09), pinMat);
+      px.position.set(s * 0.78, -0.02, i * 0.24);
+      g.add(px);
+      const pz = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.18), pinMat);
+      pz.position.set(i * 0.24, -0.02, s * 0.78);
+      g.add(pz);
     }
   }
   return g;
 }
 
-export function makeHacker() {
+export function makeWaveCollisionRig(count = 26) {
   const g = new THREE.Group();
-  const dark = mat(0x0a0c14, { roughness: 0.95 });
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 1.15, 4, 12), dark);
-  torso.position.y = 0.9; g.add(torso);
-  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), dark);
-  hood.scale.set(1, 1.15, 1); hood.position.y = 2.05; g.add(hood);
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), mat(0x151923, { roughness: 1 }));
-  face.position.set(0, 2.0, 0.34); g.add(face);
-  return g;
-}
+  const amberMat = mat(PALETTE.amber, { emissive: PALETTE.amber, emissiveIntensity: 1.5, roughness: 0.2 });
+  const cyanMat = mat(PALETTE.cyan, { emissive: PALETTE.cyan, emissiveIntensity: 1.5, roughness: 0.2 });
+  const greenMat = mat(PALETTE.green, { emissive: PALETTE.green, emissiveIntensity: 1.8, roughness: 0.15 });
 
-export function makeHamster() {
-  const g = new THREE.Group();
-  const fur = mat(0xb99168, { roughness: 1 });
-  const furGrey = mat(0x8d8f93, { roughness: 1 });
-  const pink = mat(0xf0a4ad, { roughness: 0.9 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), fur);
-  body.scale.set(1, 0.85, 1.25); body.position.y = 0.34; g.add(body);
-  const patch = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), furGrey);
-  patch.scale.set(1, 0.5, 1); patch.position.set(0, 0.56, 0.05); g.add(patch);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 16, 12), fur);
-  head.position.set(0, 0.55, 0.42); g.add(head);
-  for (const s of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), fur);
-    ear.scale.set(1, 1.25, 0.45); ear.position.set(s * 0.25, 0.78, 0.36); g.add(ear);
-    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), pink);
-    inner.scale.set(1, 1.2, 0.4); inner.position.set(s * 0.25, 0.79, 0.43); g.add(inner);
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), mat(0x080808, { roughness: 0.2 }));
-    eye.position.set(s * 0.13, 0.58, 0.68); g.add(eye);
-    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), fur);
-    paw.position.set(s * 0.26, 0.12, 0.42); g.add(paw);
+  const amberBars = [];
+  const cyanBars = [];
+  const sumBars = [];
+  const barGeo = new THREE.BoxGeometry(0.14, 1.0, 0.14);
+
+  for (let i = 0; i < count; i++) {
+    const x = (i - (count - 1) / 2) * 0.24;
+    const bA = new THREE.Mesh(barGeo, amberMat);
+    bA.position.set(x, 0.4, -0.45);
+    g.add(bA); amberBars.push(bA);
+
+    const bC = new THREE.Mesh(barGeo, cyanMat);
+    bC.position.set(x, 0.4, 0.45);
+    g.add(bC); cyanBars.push(bC);
+
+    const bS = new THREE.Mesh(barGeo, greenMat);
+    bS.position.set(x, -0.55, 0);
+    g.add(bS); sumBars.push(bS);
   }
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), mat(0x3a2020));
-  nose.position.set(0, 0.49, 0.72); g.add(nose);
+
+  g.userData = { amberBars, cyanBars, sumBars };
   return g;
 }
 
-export function makeMonitor(texture, width = 3.6, height = 2.05) {
+export function makeHologramCore() {
   const g = new THREE.Group();
-  const bezel = new THREE.Mesh(new THREE.BoxGeometry(width + 0.18, height + 0.18, 0.12), mat(0x0a0d14, { roughness: 0.5 }));
+  const shell = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.85, 2),
+    mat(PALETTE.cyan, { transparent: true, opacity: 0.24, emissive: PALETTE.cyan, emissiveIntensity: 0.6, roughness: 0.15 }),
+  );
+  g.add(shell);
+
+  const inner = new THREE.Mesh(
+    new THREE.SphereGeometry(0.45, 24, 24),
+    mat(PALETTE.amber, { emissive: PALETTE.amber, emissiveIntensity: 1.5, roughness: 0.2 }),
+  );
+  g.add(inner);
+
+  const gyro1 = new THREE.Mesh(
+    new THREE.TorusGeometry(1.15, 0.035, 14, 48),
+    mat(PALETTE.cyan, { emissive: PALETTE.cyan, emissiveIntensity: 1.6 }),
+  );
+  const gyro2 = new THREE.Mesh(
+    new THREE.TorusGeometry(1.38, 0.03, 14, 48),
+    mat(PALETTE.amber, { emissive: PALETTE.amber, emissiveIntensity: 1.4 }),
+  );
+  gyro2.rotation.x = Math.PI / 3;
+  g.add(gyro1, gyro2);
+  g.userData = { shell, inner, gyro1, gyro2 };
+  return g;
+}
+
+export function makeTelemetryScreen(width = 3.2, height = 1.8) {
+  const g = new THREE.Group();
+  const bezel = new THREE.Mesh(
+    new THREE.BoxGeometry(width + 0.14, height + 0.14, 0.08),
+    mat(0x0c1324, { roughness: 0.25, metalness: 0.7 }),
+  );
   g.add(bezel);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }));
-  screen.position.z = 0.07; g.add(screen);
-  const stand = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.7, 0.25), mat(0x11151d));
-  stand.position.y = -height / 2 - 0.42; g.add(stand);
-  const foot = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.09, 0.8), mat(0x151a24));
-  foot.position.y = -height / 2 - 0.78; g.add(foot);
-  g.userData = { screen };
+  const screenMat = new THREE.MeshBasicMaterial({
+    map: telemetryPanelTexture({}),
+    toneMapped: false,
+  });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(width, height), screenMat);
+  screen.position.z = 0.05;
+  g.add(screen);
+  g.userData = { screen, screenMat };
   return g;
 }

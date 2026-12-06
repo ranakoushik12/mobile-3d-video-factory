@@ -1,21 +1,21 @@
 import * as THREE from './vendor/three.module.js';
 import {
-  C, mat, makeLetterUnit, makeGate, setGateState, makeConveyor,
-  makeHacker, makeHamster, makeMonitor, codeTexture, uiTexture, topicCardTexture,
+  PALETTE, mat, makeLabStage, makeHeadphones, makeDspChip,
+  makeWaveCollisionRig, makeHologramCore, makeTelemetryScreen, telemetryPanelTexture,
 } from './geometry.js';
 
 const canvas = document.getElementById('view');
-const timerEl = document.getElementById('timer');
-const compareEl = document.getElementById('compare');
+const hudBadge = document.getElementById('hud-badge');
+const hudMetric = document.getElementById('hud-metric');
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
+renderer.toneMappingExposure = 1.2;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(38, 9 / 16, 0.1, 200);
+const camera = new THREE.PerspectiveCamera(40, 9 / 16, 0.1, 200);
 
 export function initViewport(width, height) {
   renderer.setSize(width, height, false);
@@ -24,200 +24,96 @@ export function initViewport(width, height) {
 }
 initViewport(720, 1280);
 
-scene.add(new THREE.HemisphereLight(0xdff6ff, 0x1b2b48, 2.2));
-const sun = new THREE.DirectionalLight(0xffffff, 2.0);
-sun.position.set(4, 9, 8); scene.add(sun);
-const rim = new THREE.DirectionalLight(0x7fd6ff, 1.3);
-rim.position.set(-6, 3, -8); scene.add(rim);
+// Signature Obsidian Lab 3-Point Rim Lighting (Electric Cyan + Warm Amber + Overhead White)
+scene.add(new THREE.HemisphereLight(0xd8f3ff, 0x090d1a, 1.4));
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+keyLight.position.set(4, 9, 7); scene.add(keyLight);
+const cyanRim = new THREE.DirectionalLight(0x00f0ff, 2.6);
+cyanRim.position.set(-6, 3, -4); scene.add(cyanRim);
+const amberRim = new THREE.DirectionalLight(0xffb020, 2.2);
+amberRim.position.set(6, 2, -3); scene.add(amberRim);
 
-// --- STUDIO SET (Bright Cyan Conveyor + Scanner Gates + Giant 3D Letters) ---
-const studio = new THREE.Group(); scene.add(studio);
-function gradientTexture() {
-  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 512;
-  const ctx = cv.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#009ed0'); g.addColorStop(0.45, '#20c4ee');
-  g.addColorStop(0.72, '#7de4f8'); g.addColorStop(1, '#1ba7d6');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 512);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-const backdrop = new THREE.Mesh(
-  new THREE.PlaneGeometry(120, 70),
-  new THREE.MeshBasicMaterial({ map: gradientTexture(), toneMapped: false }),
-);
-backdrop.position.set(0, 4, -48); studio.add(backdrop);
+const labStage = makeLabStage();
+scene.add(labStage);
 
-const studioFloor = new THREE.Mesh(
-  new THREE.PlaneGeometry(120, 120),
-  mat(0x0a1626, { roughness: 0.16, metalness: 0.55 }),
-);
-studioFloor.rotation.x = -Math.PI / 2; studioFloor.position.y = -2.5; studio.add(studioFloor);
-studio.add(makeConveyor());
+// Hero Diorama Assemblies
+const acousticGroup = new THREE.Group();
+scene.add(acousticGroup);
+const headphones = makeHeadphones();
+headphones.position.set(0, 0.4, 0);
+acousticGroup.add(headphones);
 
-const gates = [];
-for (let i = 0; i < 6; i++) {
-  const gate = makeGate();
-  gate.position.set(0, -1.75, -i * 4.6);
-  gate.scale.setScalar(i === 0 ? 1 : 0.98);
-  studio.add(gate); gates.push(gate);
-}
+const dspChip = makeDspChip();
+dspChip.position.set(0, -0.75, 1.2);
+acousticGroup.add(dspChip);
 
-const wordPanel = new THREE.Mesh(
-  new THREE.BoxGeometry(16, 4.4, 0.3),
-  mat(0x263038, { roughness: 0.5, metalness: 0.3 }),
-);
-wordPanel.position.set(0, 1.3, -9); studio.add(wordPanel);
-const wordGroup = new THREE.Group(); studio.add(wordGroup);
-function setWord(text) {
-  wordGroup.clear();
-  const clean = (text || 'PASSWORD').replace(/[^A-Za-z0-9]/g, '').slice(0, 8) || 'SCIENCE';
-  const spacing = 1.1;
-  [...clean].forEach((ch, i) => {
-    const u = makeLetterUnit(ch, { scale: 2.35 });
-    u.position.set((i - (clean.length - 1) / 2) * spacing, 0.9, -8.6);
-    wordGroup.add(u);
-  });
-}
-setWord('PASSWORD');
+const waveRig = makeWaveCollisionRig(26);
+waveRig.position.set(0, -0.05, 0.4);
+acousticGroup.add(waveRig);
 
-const letterSlot = new THREE.Group(); studio.add(letterSlot);
-const letterCache = new Map();
-function setStudioLetter(ch, z, scale = 1.15) {
-  letterSlot.clear();
-  if (!ch) return;
-  if (!letterCache.has(ch)) letterCache.set(ch, makeLetterUnit(ch, { scale }));
-  const unit = letterCache.get(ch);
-  unit.scale.setScalar(scale);
-  unit.position.set(0, -1.78, z);
-  letterSlot.add(unit);
-}
+const holoGroup = new THREE.Group();
+scene.add(holoGroup);
+const holoCore = makeHologramCore();
+holoCore.position.set(0, 0.45, 0);
+holoGroup.add(holoCore);
 
-// --- DARK CYBER ROOM SET (Monitors + SIGN IN UI + Keyboard + Hacker + Mascot) ---
-const room = new THREE.Group(); scene.add(room);
-const roomFloor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), mat(0x0a1024, { roughness: 0.7 }));
-roomFloor.rotation.x = -Math.PI / 2; roomFloor.position.y = -2.6; room.add(roomFloor);
-const backWall = new THREE.Mesh(new THREE.PlaneGeometry(40, 22), mat(0x0a1430, { roughness: 0.9 }));
-backWall.position.set(0, 4, -9); room.add(backWall);
-const desk = new THREE.Mesh(new THREE.BoxGeometry(11, 0.35, 4.4), mat(0x0c1223, { roughness: 0.28, metalness: 0.4 }));
-desk.position.set(0, -1.1, 1.5); room.add(desk);
-const keyboard = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 1.15), mat(0x1a2233, { roughness: 0.6 }));
-keyboard.position.set(-0.6, -0.86, 1.9); room.add(keyboard);
-for (let r = 0; r < 4; r++) {
-  for (let c = 0; c < 14; c++) {
-    const key = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.05, 0.18), mat(0x394457, { roughness: 0.7 }));
-    key.position.set(-2.0 + c * 0.22, -0.78, 1.52 + r * 0.23); room.add(key);
-  }
-}
-const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8), mat(0x202839, { roughness: 0.4 }));
-mouse.scale.set(1, 0.45, 1.45); mouse.position.set(1.8, -0.85, 2.0); room.add(mouse);
+// Glassmorphic 3D Telemetry Screen
+const telemetryScreen = makeTelemetryScreen(3.1, 1.75);
+telemetryScreen.position.set(0, 2.15, -1.8);
+scene.add(telemetryScreen);
 
-for (let i = 0; i < 3; i++) {
-  const m = makeMonitor(codeTexture(i + 1), 3.2, 1.9);
-  m.position.set(-4.2 + i * 4.2, 1.1 + (i === 1 ? 0.9 : 0), -2.2 - (i === 1 ? 1 : 0));
-  m.rotation.y = (i - 1) * 0.12;
-  room.add(m);
-}
-const uiMonitor = makeMonitor(uiTexture({ password: '', status: 'idle' }), 4.6, 2.6);
-uiMonitor.position.set(0, 0.9, 0.1); room.add(uiMonitor);
-const uiMonitorMat = uiMonitor.userData.screen.material;
-
-const hacker = makeHacker(); hacker.position.set(0, -2.5, 4.2); room.add(hacker);
-const hamster = makeHamster(); hamster.position.set(2.2, -0.94, 1.9); hamster.scale.setScalar(1.35); room.add(hamster);
-const lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 8), mat(0x2a3140, { metalness: 0.8 }));
-lampArm.position.set(-4.4, 0.9, -1); lampArm.rotation.z = 0.5; room.add(lampArm);
-const lampShade = new THREE.Mesh(
-  new THREE.ConeGeometry(0.55, 0.5, 16, 1, true),
-  mat(0xcfd6e2, { metalness: 0.7, side: THREE.DoubleSide }),
-);
-lampShade.position.set(-3.8, 1.85, -0.9); lampShade.rotation.z = -0.4; room.add(lampShade);
-const lampLight = new THREE.PointLight(0xd8e8ff, 12, 12, 2); lampLight.position.set(-3.7, 1.6, -0.5); room.add(lampLight);
-const screenGlow = new THREE.PointLight(0x2f7dff, 9, 14, 2); screenGlow.position.set(0, 1.2, -1.2); room.add(screenGlow);
-
-const uiCache = new Map();
-function setRoomScreen(opts) {
+const panelCache = new Map();
+function setScreenState(opts) {
   const key = JSON.stringify(opts);
-  if (!uiCache.has(key)) {
-    uiCache.set(key, opts.topicMode
-      ? topicCardTexture(opts.headline, opts.subtitle, opts.accent)
-      : uiTexture(opts));
+  if (!panelCache.has(key)) {
+    panelCache.set(key, telemetryPanelTexture(opts));
   }
-  uiMonitorMat.map = uiCache.get(key);
-  uiMonitorMat.needsUpdate = true;
-}
-
-function setTimer(text, x = 50, y = 48) {
-  timerEl.textContent = text;
-  timerEl.style.display = text ? 'block' : 'none';
-  timerEl.style.left = x + '%';
-  timerEl.style.top = y + '%';
-}
-
-function setCompare(on) {
-  compareEl.style.display = on ? 'block' : 'none';
-  if (on && !compareEl.innerHTML) {
-    compareEl.innerHTML = `
-      <div class="cmp" style="left:24%"><b>2 ms</b><span>▼</span></div>
-      <div class="cmp" style="left:50%"><b>6 ms</b><span>▼</span></div>
-      <div class="cmp" style="left:76%"><b>17 ms</b><span>▼</span></div>`;
-  }
+  const m = telemetryScreen.userData.screenMat;
+  m.map = panelCache.get(key);
+  m.needsUpdate = true;
 }
 
 let SHOTS = [];
-let DURATION = 12.0;
+let DURATION = 14.0;
+let ACTIVE_MODE = 'acoustic_wave';
 
 function buildDynamicShots(timings) {
   const scenes = timings.scenes || [];
-  DURATION = Number(timings.total_video_duration_sec || timings.total_audio_duration_sec || 12.0);
-  const isCyber = scenes.some((s) =>
-    ['timing_gate', 'cyber_room', 'energy_core'].includes(s.visual_preset)
-    || /password|delay|hacker|login|timing/i.test(s.narration || ''),
-  );
-  setWord(isCyber ? 'PASSWORD' : (scenes[0]?.prop_label || 'SCIENCE'));
+  DURATION = Number(timings.total_video_duration_sec || timings.total_audio_duration_sec || 14.0);
+  const firstPreset = scenes[0]?.visual_preset || 'hologram_lab';
+  const allText = scenes.map((s) => s.narration || '').join(' ');
+  ACTIVE_MODE = (firstPreset === 'acoustic_wave' || /headphone|noise|sound|wave/i.test(allText))
+    ? 'acoustic_wave'
+    : 'hologram_lab';
 
   const subShots = [];
   scenes.forEach((sc, idx) => {
     const start = Number(sc.start_sec);
     const end = Number(sc.end_sec);
-    const span = Math.max(0.5, end - start);
+    const span = Math.max(0.6, end - start);
+    const t1 = start + span * 0.34;
+    const t2 = start + span * 0.68;
 
-    if (isCyber) {
+    if (ACTIVE_MODE === 'acoustic_wave') {
       if (idx === 0) {
-        // Scene 1: Over-shoulder Dark Cyber Room -> Giant PASSWORD panel -> Conveyor letters
-        const t1 = start + span * 0.42;
-        const t2 = start + span * 0.72;
-        subShots.push({ t: start, dur: t1 - start, set: 'room', shot: 'wide', state: 'idle' });
-        subShots.push({ t: t1, dur: t2 - t1, set: 'studio', shot: 'word', state: 'idle' });
-        subShots.push({ t: t2, dur: end - t2, set: 'studio', shot: 'track', letter: 'S', state: 'idle' });
+        subShots.push({ t: start, dur: t1 - start, shot: 'hero_wide', wavePhase: 'incoming', stage: 'STAGE 01 // INTAKE', title: 'NOISE CANCELLING', label: 'OUTSIDE NOISE', val: '+85 dB', col: '#ffb020', hud: 'NOISE IN: +85 dB' });
+        subShots.push({ t: t1, dur: t2 - t1, shot: 'mic_zoom', wavePhase: 'incoming', stage: 'STAGE 01 // SENSOR', title: 'MICROPHONE ARRAY', label: 'AMPLITUDE', val: '1,200 Hz', col: '#ffb020', hud: 'MIC SAMPLING...' });
+        subShots.push({ t: t2, dur: end - t2, shot: 'wave_amber', wavePhase: 'incoming', stage: 'STAGE 01 // WAVE', title: 'SOUND PRESSURE', label: 'PEAK ENERGY', val: '+85 dB', col: '#ffb020', hud: 'WAVE CAPTURED' });
       } else if (idx === scenes.length - 1) {
-        // Final Scene: 17 ms hacker -> Multi-gate compare -> Solved AVOCADO2 + hamster bump
-        const t1 = start + span * 0.35;
-        const t2 = start + span * 0.68;
-        subShots.push({ t: start, dur: t1 - start, set: 'studio', shot: 'compare', letter: 'A', state: 'pass', badge: 2 });
-        subShots.push({ t: t1, dur: t2 - t1, set: 'room', shot: 'ui', state: 'cracked', ms: 17 });
-        subShots.push({ t: t2, dur: end - t2, set: 'room', shot: 'bump', state: 'cracked' });
+        subShots.push({ t: start, dur: t1 - start, shot: 'collision_track', wavePhase: 'collide', stage: 'STAGE 03 // COLLISION', title: 'PHASE INTERFERENCE', label: 'DELTA WAVE', val: '±0.00', col: '#00f0ff', hud: 'PHASE COLLISION' });
+        subShots.push({ t: t1, dur: t2 - t1, shot: 'flatline_macro', wavePhase: 'cancelled', stage: 'STAGE 03 // ZEROED', title: 'DESTRUCTIVE CANCEL', label: 'NET OUTPUT', val: '0 dB', col: '#22f59e', hud: '0 dB // SILENCE' });
+        subShots.push({ t: t2, dur: end - t2, shot: 'hero_pullback', wavePhase: 'cancelled', stage: 'STAGE 03 // PROOF', title: 'ACTIVE SILENCE', label: 'REDUCTION', val: '-99%', col: '#22f59e', hud: 'CANCELLED (-99%)' });
       } else {
-        // Middle Mechanism Scene: Red Fail Gate -> Login Failed UI -> Green Pass Gate -> 2 ms Timer
-        const q = span / 4.0;
-        subShots.push({ t: start, dur: q, set: 'studio', shot: 'gate', letter: 'P', state: 'fail', badge: 1 });
-        subShots.push({ t: start + q, dur: q, set: 'room', shot: 'ui', state: 'fail' });
-        subShots.push({ t: start + q * 2, dur: q, set: 'studio', shot: 'symmetry', letter: 'A', state: 'pass', badge: 1 });
-        subShots.push({ t: start + q * 3, dur: end - (start + q * 3), set: 'studio', shot: 'timer', letter: 'A', state: 'timer', badge: 1 });
+        subShots.push({ t: start, dur: t1 - start, shot: 'mic_zoom', wavePhase: 'incoming', stage: 'STAGE 02 // CAPTURE', title: 'OUTER MICROPHONE', label: 'LATENCY', val: '0.02 ms', col: '#00f0ff', hud: 'LATENCY: 0.02 ms' });
+        subShots.push({ t: t1, dur: t2 - t1, shot: 'dsp_closeup', wavePhase: 'inverted', stage: 'STAGE 02 // INVERSION', title: 'DSP INVERTER CHIP', label: 'ANTI-WAVE', val: '-85 dB', col: '#00f0ff', hud: 'ANTI-WAVE: -85 dB' });
+        subShots.push({ t: t2, dur: end - t2, shot: 'wave_dual', wavePhase: 'inverted', stage: 'STAGE 02 // MIRROR', title: 'INVERTED POLARITY', label: 'PHASE SHIFT', val: '180°', col: '#00f0ff', hud: '180° PHASE FLIP' });
       }
     } else {
-      // Generalized multi-cut studio sequence for non-cyber topics
-      const t1 = start + span * 0.5;
-      const letters = (sc.prop_label || 'FACT').replace(/[^A-Z0-9]/gi, '');
-      const ch = letters[0] || 'A';
-      subShots.push({
-        t: start, dur: t1 - start, set: 'studio',
-        shot: idx % 2 === 0 ? 'word' : 'gate',
-        letter: ch, state: idx === scenes.length - 1 ? 'pass' : 'timer', badge: idx + 1,
-      });
-      subShots.push({
-        t: t1, dur: end - t1, set: 'room', shot: 'ui',
-        topicMode: true, headline: sc.prop_label || `STEP ${idx + 1}`,
-        subtitle: sc.narration, accent: sc.accent_color || '#00d4ff',
-      });
+      const stageTag = `STAGE 0${idx + 1} // LAB`;
+      const metric = sc.prop_label || `STEP ${idx + 1}`;
+      subShots.push({ t: start, dur: t1 - start, shot: 'hero_wide', stage: stageTag, title: (sc.role || 'MECHANISM').toUpperCase(), label: 'TELEMETRY', val: metric, col: '#00f0ff', hud: metric, wavePhase: idx === scenes.length - 1 ? 'cancelled' : 'incoming' });
+      subShots.push({ t: t1, dur: t2 - t1, shot: 'dsp_closeup', stage: stageTag, title: metric, label: 'SIGNAL', val: idx === scenes.length - 1 ? 'LOCKED' : 'ACTIVE', col: '#ffb020', hud: metric, wavePhase: 'inverted' });
+      subShots.push({ t: t2, dur: end - t2, shot: 'hero_pullback', stage: stageTag, title: metric, label: 'VERIFIED', val: '100%', col: '#22f59e', hud: metric, wavePhase: 'cancelled' });
     }
   });
   SHOTS = subShots;
@@ -230,76 +126,114 @@ function placeCamera(shot, local) {
   const k = Math.min(1, local / Math.max(0.01, shot.dur || 1));
   let p, look;
   switch (shot.shot) {
-    case 'wide': p = [lerp(2.6, 1.3, k), lerp(1.5, 1.25, k), lerp(7.2, 5.2, k)]; look = [0, 0.7, -0.4]; break;
-    case 'word': p = [lerp(0.8, 0.1, k), 0.5, lerp(8.2, 6.6, k)]; look = [0, 1.1, -8.6]; break;
-    case 'track': p = [lerp(0.5, 0.0, k), -0.95, lerp(6.8, 5.4, k)]; look = [0, -1.5, -7]; break;
-    case 'gate': p = [lerp(0.55, 0.0, k), -0.25, lerp(6.1, 4.9, k)]; look = [0, -0.1, 0]; break;
-    case 'symmetry': p = [0, -0.55, lerp(11.6, 9.4, k)]; look = [0, -0.75, -12]; break;
-    case 'timer': p = [0, -0.35, lerp(5.6, 4.8, k)]; look = [0, 0.3, 0]; break;
-    case 'compare': p = [lerp(-0.4, 0.2, k), -1.05, lerp(10.8, 8.6, k)]; look = [0, -1.5, -9]; break;
-    case 'ui': p = [lerp(0.55, 0, k), 0.9, lerp(5.1, 4.2, k)]; look = [0, 0.9, 0.1]; break;
-    case 'bump': p = [1.55, 0.42, lerp(3.6, 3.2, k)]; look = [2.0, 0.0, 1.9]; break;
-    default: p = [0, 0, 8]; look = [0, 0, 0];
+    case 'hero_wide':
+      p = [lerp(-1.2, 0.9, k), lerp(1.3, 1.5, k), lerp(6.4, 5.2, k)];
+      look = [0, 0.65, -0.4];
+      break;
+    case 'mic_zoom':
+      p = [lerp(-2.8, -1.9, k), lerp(0.85, 0.55, k), lerp(2.8, 2.0, k)];
+      look = [-1.15, 0.45, 0.1];
+      break;
+    case 'wave_amber':
+      p = [lerp(-1.8, 1.8, k), 0.75, 3.8];
+      look = [0, 0.1, 0.2];
+      break;
+    case 'dsp_closeup':
+      p = [lerp(1.4, -0.8, k), lerp(0.4, 0.1, k), lerp(3.4, 2.7, k)];
+      look = [0, -0.55, 1.1];
+      break;
+    case 'wave_dual':
+      p = [lerp(1.9, -1.4, k), 0.95, 4.1];
+      look = [0, 0.2, 0.2];
+      break;
+    case 'collision_track':
+      p = [0, lerp(1.2, 0.55, k), lerp(4.8, 3.4, k)];
+      look = [0, 0.15, 0.1];
+      break;
+    case 'flatline_macro':
+      p = [lerp(-0.5, 0.5, k), 0.35, lerp(3.6, 2.9, k)];
+      look = [0, 0.25, -0.4];
+      break;
+    case 'hero_pullback':
+    default:
+      p = [lerp(1.2, -0.6, k), lerp(1.1, 1.45, k), lerp(4.8, 6.2, k)];
+      look = [0, 0.7, -0.4];
+      break;
   }
   camera.position.set(...p);
   tmpLook.set(...look);
   camera.lookAt(tmpLook);
 }
 
-function updateScene(shot, local) {
-  const k = Math.min(1, local / Math.max(0.01, shot.dur || 1));
-  studio.visible = shot.set === 'studio';
-  room.visible = shot.set === 'room';
+function updateLab(shot, local, t) {
+  const isAcoustic = ACTIVE_MODE === 'acoustic_wave';
+  acousticGroup.visible = isAcoustic;
+  holoGroup.visible = !isAcoustic;
 
-  if (shot.set === 'studio') {
-    const showWord = shot.shot === 'word';
-    wordGroup.visible = showWord;
-    wordPanel.visible = showWord;
+  // Rotate radar rings and drift particles smoothly
+  labStage.userData.ring1.rotation.z = t * 0.25;
+  labStage.userData.ring2.rotation.z = -t * 0.18;
+  labStage.userData.motes.rotation.y = t * 0.08;
 
-    const ch = showWord ? '' : (shot.letter || '');
-    const z = shot.shot === 'gate' ? lerp(2.2, -0.5, k) : lerp(3.8, -1.2, k);
-    setStudioLetter(ch, z, 1.2);
+  if (isAcoustic) {
+    const showHp = ['hero_wide', 'mic_zoom', 'hero_pullback'].includes(shot.shot);
+    const showChip = ['dsp_closeup', 'wave_dual'].includes(shot.shot);
+    const showWaves = ['wave_amber', 'wave_dual', 'collision_track', 'flatline_macro', 'hero_wide', 'hero_pullback'].includes(shot.shot);
 
-    gates.forEach((g, i) => {
-      const st = i === 0
-        ? (shot.state || 'idle')
-        : (shot.shot === 'symmetry' || shot.shot === 'compare' ? (i % 2 ? 'pass' : 'fail') : 'idle');
-      const num = (shot.badge || 1) + i;
-      if (g.userData._st !== st || g.userData._num !== num) {
-        setGateState(g, st, num);
-        g.userData._st = st; g.userData._num = num;
-      }
+    headphones.visible = showHp;
+    headphones.rotation.y = Math.sin(t * 0.9) * 0.25;
+    dspChip.visible = showChip;
+    dspChip.rotation.y = t * 0.6;
+    waveRig.visible = showWaves;
+
+    const { amberBars, cyanBars, sumBars } = waveRig.userData;
+    const cancelAmt = shot.wavePhase === 'cancelled'
+      ? 1.0
+      : (shot.wavePhase === 'collide' ? Math.min(1, local / Math.max(0.1, shot.dur)) : 0.0);
+    const showCyan = shot.wavePhase !== 'incoming';
+
+    amberBars.forEach((bA, i) => {
+      const x = i * 0.45 - t * 4.5;
+      const vA = Math.sin(x);
+      const bC = cyanBars[i];
+      const bS = sumBars[i];
+
+      const amp = 0.72 * (1 - cancelAmt * 0.35);
+      bA.scale.y = Math.max(0.06, Math.abs(vA) * amp * 1.4);
+      bA.position.y = 0.25 + vA * amp * 0.35;
+
+      bC.visible = showCyan;
+      const vC = -vA;
+      bC.scale.y = Math.max(0.06, Math.abs(vC) * amp * 1.4);
+      bC.position.y = 0.25 + vC * amp * 0.35;
+      bC.position.z = lerp(0.55, 0.0, cancelAmt);
+      bA.position.z = lerp(-0.55, 0.0, cancelAmt);
+
+      bS.visible = showCyan;
+      const net = showCyan ? (1 - cancelAmt) * 0.55 : 0.0;
+      bS.scale.y = Math.max(0.04, Math.abs(Math.sin(x)) * net + 0.04);
     });
-
-    if (shot.shot === 'timer') {
-      const steps = [2, 6, 12, 18];
-      setTimer(`${steps[Math.min(3, Math.floor(k * 4))]} ms  ◎`, 50, 48);
-    } else {
-      setTimer('');
-    }
-    setCompare(shot.shot === 'compare');
   } else {
-    setStudioLetter('', 0);
-    setTimer('');
-    setCompare(false);
-    if (shot.topicMode) {
-      setRoomScreen(shot);
-    } else {
-      setRoomScreen({
-        status: shot.state || 'idle',
-        password: shot.state === 'right' ? 'A' : '',
-        ms: shot.ms ?? null,
-        cracked: shot.state === 'cracked',
-      });
-    }
-    if (shot.shot === 'bump') {
-      hamster.rotation.y = lerp(0, -0.7, k);
-      hamster.position.x = lerp(2.2, 1.85, k);
-    } else {
-      hamster.rotation.y = 0;
-      hamster.position.x = 2.2;
-    }
+    const { shell, inner, gyro1, gyro2 } = holoCore.userData;
+    shell.rotation.y = t * 0.55;
+    gyro1.rotation.y = t * 1.1;
+    gyro1.rotation.x = t * 0.4;
+    gyro2.rotation.z = -t * 0.9;
+    inner.scale.setScalar(1.0 + 0.1 * Math.sin(t * 4.0));
   }
+
+  setScreenState({
+    stage: shot.stage,
+    title: shot.title,
+    metricLabel: shot.label,
+    metricValue: shot.val,
+    metricColor: shot.col,
+    waveMode: shot.wavePhase || 'incoming',
+  });
+
+  hudBadge.textContent = shot.stage;
+  hudMetric.textContent = shot.hud;
+  hudMetric.style.color = shot.col;
 }
 
 window.loadTimings = (timings) => {
@@ -317,7 +251,7 @@ window.setTime = (t) => {
   }
   const local = clamped - active.t;
   placeCamera(active, local);
-  updateScene(active, local);
+  updateLab(active, local, clamped);
   renderer.render(scene, camera);
 };
 

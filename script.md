@@ -1,52 +1,51 @@
-# How Tiny Delays Leak Your Password — Explained in 3D
+# How Noise Cancelling Headphones Work — Explained in 3D
 
 ## Video Metadata
-- **Video Title:** How Tiny Delays Leak Your Password — Explained in 3D
-- **Video Topic:** How Tiny Delays Leak Your Password
+- **Video Title:** How Noise Cancelling Headphones Work — Explained in 3D
+- **Video Topic:** How Noise Cancelling Headphones Work
 - **Target Audience:** Curious general audience and short-form science viewers
 - **Target Video Duration:** ~14 seconds (9:16 @ 720x1280, 24 fps)
 - **TTS Voice:** en_US-joe-medium (speed 1.05x)
 
 ## Opening Hook
-> When you enter your password, some websites check it one character at a time.
+> Most people think noise cancelling headphones block sound with thick foam, but they do not.
 
 ## Complete Narration
-When you enter your password, some websites check it one character at a time. If the first letter is wrong, it fails fast, but a right letter takes slightly longer. A hacker's computer measures those tiny delays to piece together your entire password!
+Most people think noise cancelling headphones block sound with thick foam, but they do not. Tiny microphones sample outside noise, and a processor builds the exact mirror-opposite sound wave. When those two opposite waves collide inside your ear cup, they cancel each other into silence!
 
 ## Scene-by-Scene Breakdown
 _Every narration sentence maps 1-to-1 to a rendered 3D scene._
 
 ### Scene 1: Opening Hook
-- **Narration Sentence:** "When you enter your password, some websites check it one character at a time."
-- **3D Preset:** `timing_gate` (Accent `#00E5FF`)
-- **Visual Description:** Bright teal commercial studio (#4EA6BC) featuring dark cyber desk room with hooded figure, glowing monitors, and bright cyan conveyor scanner gates.
+- **Narration Sentence:** "Most people think noise cancelling headphones block sound with thick foam, but they do not."
+- **3D Preset:** `acoustic_wave` (Accent `#00F0FF`)
+- **Visual Description:** Obsidian & Electric Cyan/Amber 3D Lab featuring 3d sculpted over-ear headphones, outer microphone array, glowing dsp chip, and colliding amber/cyan sound waves in an obsidian lab.
 - **Camera Movement:** `hook_push_arc`
-- **Character / Subject Description:** Dark cyber desk room with hooded figure, glowing monitors, and bright cyan conveyor scanner gates.
-- **Animation Instructions:** Lead 3D character performs live motion while camera opens with a slow push-arc and ends in a whip-pan.
-- **Sound Effect Instructions:** Keyboard click, scanner beep, and crisp transition whoosh.
+- **Character / Subject Description:** 3D sculpted over-ear headphones, outer microphone array, glowing DSP chip, and colliding amber/cyan sound waves in an obsidian lab.
+- **Animation Instructions:** Obsidian Lab wide reveal with kinetic rim sweep and live telemetry HUD.
+- **Sound Effect Instructions:** Soft low ambient hum that fades sharply into crisp acoustic silence on wave cancellation.
 
 ### Scene 2: Mechanism Step 1
-- **Narration Sentence:** "If the first letter is wrong, it fails fast, but a right letter takes slightly longer."
-- **3D Preset:** `timing_gate` (Accent `#00E5FF`)
-- **Visual Description:** Teal studio cutaway showing dark cyber desk room with hooded figure, glowing monitors, and bright cyan conveyor scanner gates.
+- **Narration Sentence:** "Tiny microphones sample outside noise, and a processor builds the exact mirror-opposite sound wave."
+- **3D Preset:** `acoustic_wave` (Accent `#00F0FF`)
+- **Visual Description:** Obsidian Lab cutaway showing 3d sculpted over-ear headphones, outer microphone array, glowing dsp chip, and colliding amber/cyan sound waves in an obsidian lab.
 - **Camera Movement:** `studio_orbit_right`
-- **Character / Subject Description:** Dark cyber desk room with hooded figure, glowing monitors, and bright cyan conveyor scanner gates.
-- **Animation Instructions:** X-ray neural/internal overlay rotates beside character with glowing 3D directional arrows and readable callout.
-- **Sound Effect Instructions:** Keyboard click, scanner beep, and crisp transition whoosh.
+- **Character / Subject Description:** 3D sculpted over-ear headphones, outer microphone array, glowing DSP chip, and colliding amber/cyan sound waves in an obsidian lab.
+- **Animation Instructions:** Glowing DSP/core components pulse as amber and cyan signals travel into collision.
+- **Sound Effect Instructions:** Soft low ambient hum that fades sharply into crisp acoustic silence on wave cancellation.
 
 ### Scene 3: Ending Reveal
-- **Narration Sentence:** "A hacker's computer measures those tiny delays to piece together your entire password!"
-- **3D Preset:** `timing_gate` (Accent `#00E5FF`)
-- **Visual Description:** Bright studio close-up reveal featuring dark cyber desk room with hooded figure, glowing monitors, and bright cyan conveyor scanner gates.
+- **Narration Sentence:** "When those two opposite waves collide inside your ear cup, they cancel each other into silence!"
+- **3D Preset:** `acoustic_wave` (Accent `#00F0FF`)
+- **Visual Description:** Obsidian Lab macro reveal featuring 3d sculpted over-ear headphones, outer microphone array, glowing dsp chip, and colliding amber/cyan sound waves in an obsidian lab.
 - **Camera Movement:** `whip_pan_zoom`
-- **Character / Subject Description:** Dark cyber desk room with hooded figure, glowing monitors, and bright cyan conveyor scanner gates.
-- **Animation Instructions:** Camera pushes in cleanly as glowing signal core pulses and callout card snaps into view.
-- **Sound Effect Instructions:** Keyboard click, scanner beep, and crisp transition whoosh.
+- **Character / Subject Description:** 3D sculpted over-ear headphones, outer microphone array, glowing DSP chip, and colliding amber/cyan sound waves in an obsidian lab.
+- **Animation Instructions:** Waves/signals converge to zero as holographic telemetry ring locks onto peak reveal.
+- **Sound Effect Instructions:** Soft low ambient hum that fades sharply into crisp acoustic silence on wave cancellation.
 
 ## Ending
-> A hacker's computer measures those tiny delays to piece together your entire password!
+> When those two opposite waves collide inside your ear cup, they cancel each other into silence!
 
 ## Sources for Factual Claims
-- [Password](https://en.wikipedia.org/wiki/Password) (Wikipedia)
-- [Wikipedia: Tiny](https://en.wikipedia.org/wiki/Tiny) (Wikipedia)
-- [Wikipedia: Password](https://en.wikipedia.org/wiki/Password) (Wikipedia)
+- [Noise](https://en.wikipedia.org/wiki/Noise) (Wikipedia)
+- [Wikipedia: Noise](https://en.wikipedia.org/wiki/Noise) (Wikipedia)

@@ -54,9 +54,15 @@ VISUAL_PRESETS = {
     },
     "cyber": {
         "preset": "timing_gate",
-        "accent_color": "#00E5FF",
-        "character": "Dark cyber desk room with hooded figure, glowing monitors, and bright cyan conveyor scanner gates.",
+        "accent_color": "#00F0FF",
+        "character": "Obsidian glass security terminal with glowing cyan/amber holographic scanner rings.",
         "sfx": "Keyboard click, scanner beep, and crisp transition whoosh.",
+    },
+    "acoustic": {
+        "preset": "acoustic_wave",
+        "accent_color": "#00F0FF",
+        "character": "3D sculpted over-ear headphones, outer microphone array, glowing DSP chip, and colliding amber/cyan sound waves in an obsidian lab.",
+        "sfx": "Soft low ambient hum that fades sharply into crisp acoustic silence on wave cancellation.",
     },
 }
 
@@ -71,6 +77,8 @@ CAMERA_MOVES = [
 
 def _classify_topic_domain(text: str) -> str:
     lower = text.lower()
+    if any(k in lower for k in ("headphone", "noise", "sound", "audio", "wave", "speaker", "echo", "acoustic", "decibel")):
+        return "acoustic"
     if any(k in lower for k in ("password", "timing", "delay", "hacker", "login", "cyber", "encryption", "server")):
         return "cyber"
     if any(k in lower for k in ("brain", "tickle", "sleep", "dream", "memory", "nerve", "cerebellum", "pain", "sneeze")):
@@ -129,27 +137,33 @@ def _build_scene_list(
     raw_facts = [f for f in research.get("facts", []) if len(f.split()) >= 6]
     clean_topic = topic.rstrip("?!. ")
 
-    # Craft Hook (Sentence 1) — second-person scenario + twist (no "did you know")
-    if domain == "cyber" and ("password" in clean_topic.lower() or "delay" in clean_topic.lower()):
-        hook = "When you enter your password, some websites check it one character at a time."
+    # Craft Beat 1: MYTH / INTAKE (challenges the common assumption cleanly)
+    if domain == "acoustic" and ("headphone" in clean_topic.lower() or "noise" in clean_topic.lower()):
+        hook = "Most people think noise cancelling headphones block sound with thick foam, but they do not."
+    elif domain == "cyber" and ("password" in clean_topic.lower() or "delay" in clean_topic.lower()):
+        hook = "You assume a wrong password fails instantly, yet some servers leak clues one letter at a time."
     elif "tickle" in clean_topic.lower():
-        hook = "If you try to tickle yourself right now, your body barely feels anything."
+        hook = "You can make anyone else laugh by tickling them, yet trying it on yourself feels like nothing."
     elif clean_topic.lower().startswith("why "):
         subject = clean_topic[4:].strip().lower()
-        hook = f"If you test {subject}, the reaction happens way faster than you think."
+        hook = f"Most people miss what happens during {subject}, because the real trigger runs underneath."
     elif clean_topic.lower().startswith(("how ", "what ")):
-        hook = f"Imagine watching {clean_topic.lower()} happen right in front of you."
+        hook = f"Look past the surface of {clean_topic.lower()}, because an invisible mechanism drives everything."
     else:
-        hook = f"If you look closely at {clean_topic.lower()}, something surprising happens inside."
+        hook = f"Most people assume {clean_topic.lower()} is simple, yet the hidden mechanism is far sharper."
 
-    # Craft Body Sentences from researched facts (skip dry historian names/years/etymology)
+    # Craft Beat 2: MECHANISM / INVERSION
     body_sentences: list[str] = []
-    max_words_per_sentence = 14 if target_duration <= 14 else 17
+    max_words_per_sentence = 15 if target_duration <= 14 else 18
     needed_body = max(1, scene_count - 2)
 
-    if domain == "cyber" and ("password" in clean_topic.lower() or "delay" in clean_topic.lower()):
+    if domain == "acoustic" and ("headphone" in clean_topic.lower() or "noise" in clean_topic.lower()):
         body_sentences.append(
-            "If the first letter is wrong, it fails fast, but a right letter takes slightly longer."
+            "Tiny microphones sample outside noise, and a processor builds the exact mirror-opposite sound wave."
+        )
+    elif domain == "cyber" and ("password" in clean_topic.lower() or "delay" in clean_topic.lower()):
+        body_sentences.append(
+            "A mismatch stops immediately, whereas each correct character adds a measurable millisecond check."
         )
     else:
         skip_patterns = (
@@ -167,47 +181,53 @@ def _build_scene_list(
                 break
 
     while len(body_sentences) < needed_body:
-        if "tickle" in clean_topic.lower():
+        if domain == "acoustic":
             body_sentences.append(
-                "You see, your cerebellum sends a prediction signal before your fingers even touch your skin."
+                "Its peaks and valleys match the outside noise, flipped one hundred eighty degrees."
+            )
+        elif "tickle" in clean_topic.lower():
+            body_sentences.append(
+                "Inside your skull, the cerebellum sends a predictive copy before your fingers touch skin."
             )
         elif domain == "cyber":
             body_sentences.append(
-                "Each extra check adds a tiny delay of just a few milliseconds."
+                "Every matching letter stretches the response time by a tiny fraction of a second."
             )
         elif domain == "brain":
             body_sentences.append(
-                "You see, your brain predicts your own movement milliseconds before the signal arrives."
+                "Inside your neural network, an internal model predicts your motion milliseconds early."
             )
         else:
             body_sentences.append(
-                "Inside the system, hidden forces react milliseconds before you notice anything changing."
+                "Inside the system, opposing forces align in real time before you ever notice."
             )
 
-    # Craft Ending Reversal (Final Sentence)
-    if domain == "cyber":
-        ending = "A hacker's computer measures those tiny delays to piece together your entire password!"
+    # Craft Beat 3: PROOF / RESOLUTION
+    if domain == "acoustic":
+        ending = "When those two opposite waves collide inside your ear cup, they cancel each other into silence!"
+    elif domain == "cyber":
+        ending = "By timing each response, an attacker reads those millisecond clues to recover the whole password!"
     elif "tickle" in clean_topic.lower():
-        ending = "Because your brain expects your own touch, it cancels the surprise completely!"
+        ending = "Because your brain predicts your own touch, it cancels the surprise signal before you feel it!"
     elif domain == "brain":
-        ending = "Because your brain predicts your own motion, that surprise signal vanishes completely!"
+        ending = "Because the brain anticipates its own signal, the incoming shock cancels out completely!"
     elif domain == "space":
-        ending = "Even tiny shifts in gravity reshape entire worlds over cosmic time!"
+        ending = "Even microscopic shifts in orbital energy reshape entire worlds across cosmic time!"
     elif domain == "physics":
-        ending = "Once those forces lock together, simple physics creates extraordinary motion!"
+        ending = "Once those precision forces lock together, simple geometry creates extraordinary motion!"
     else:
-        ending = "And that hidden reaction happens quietly right inside your own body!"
+        ending = "And that exact balance repeats quietly every single second!"
 
     if target_duration <= 14:
-        hook = _shorten_fact(hook, max_words=14) or hook
+        hook = _shorten_fact(hook, max_words=16) or hook
 
     sentences = [hook] + body_sentences[:needed_body] + [ending]
     # Trim or expand to exact scene_count
     sentences = sentences[:scene_count]
 
     # Assign 3D presets per scene for visual variety (always include human/domain mix)
-    if domain == "cyber":
-        preset_rotation = [VISUAL_PRESETS["cyber"]]
+    if domain in ("cyber", "acoustic"):
+        preset_rotation = [VISUAL_PRESETS[domain]]
     else:
         preset_rotation = [
             VISUAL_PRESETS["human"],
@@ -225,17 +245,17 @@ def _build_scene_list(
         role = "Opening Hook" if idx == 0 else ("Ending Reveal" if idx == len(sentences) - 1 else f"Mechanism Step {idx}")
 
         if idx == 0:
-            anim = "Lead 3D character performs live motion while camera opens with a slow push-arc and ends in a whip-pan."
-            vis_desc = f"Bright teal commercial studio (#4EA6BC) featuring {visual['character'].lower()}"
-            prop_label = "TRY THIS"
+            anim = "Obsidian Lab wide reveal with kinetic rim sweep and live telemetry HUD."
+            vis_desc = f"Obsidian & Electric Cyan/Amber 3D Lab featuring {visual['character'].lower()}"
+            prop_label = "+85 dB NOISE" if domain == "acoustic" else "TRY THIS"
         elif idx == len(sentences) - 1:
-            anim = "Camera pushes in cleanly as glowing signal core pulses and callout card snaps into view."
-            vis_desc = f"Bright studio close-up reveal featuring {visual['character'].lower()}"
-            prop_label = "SIGNAL BLOCKED" if domain == "brain" else "REVEAL"
+            anim = "Waves/signals converge to zero as holographic telemetry ring locks onto peak reveal."
+            vis_desc = f"Obsidian Lab macro reveal featuring {visual['character'].lower()}"
+            prop_label = "0 dB CANCELLED" if domain == "acoustic" else ("SIGNAL BLOCKED" if domain == "brain" else "REVEAL")
         else:
-            anim = "X-ray neural/internal overlay rotates beside character with glowing 3D directional arrows and readable callout."
-            vis_desc = f"Teal studio cutaway showing {visual['character'].lower()}"
-            prop_label = "CEREBELLUM" if domain == "brain" else f"STEP {idx}"
+            anim = "Glowing DSP/core components pulse as amber and cyan signals travel into collision."
+            vis_desc = f"Obsidian Lab cutaway showing {visual['character'].lower()}"
+            prop_label = "ANTI-WAVE -85 dB" if domain == "acoustic" else ("CEREBELLUM" if domain == "brain" else f"STEP {idx}")
 
         scenes.append(
             {
